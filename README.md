@@ -44,3 +44,18 @@ O workflow **Build GSO Figurinhas APK** executa em push na branch `main` e tamb�
 - [WhatsApp Sticker Sounds](https://github.com/WhatsApp/stickers/wiki/Sticker-Sounds)
 
 Use somente imagens, gravações e áudios que você criou ou tem direito de utilizar.
+
+## Resultado da primeira compilação
+
+Build #5: compilação `assembleDebug` concluída com sucesso. Artefato `GSO-Figurinhas-APK` publicado no GitHub Actions. Isso confirma a compilação do código, mas não substitui teste de instalação e importação em aparelho real.
+
+## Teste recomendado
+
+1. Instale o APK de depuração em um Android.
+2. Use WhatsApp Messenger atualizado para pelo menos 2.26.48.10.
+3. Crie um pacote com 3 ou mais WebP válidos.
+4. Teste primeiro um pacote sem som.
+5. Depois teste sons curtos que você tenha direito de usar, em Ogg Opus `.opus` ou AAC/MP4 `.m4a`, até 10 segundos e 256 KB (preferência: até 100 KB).
+6. Não use WhatsApp Business como único teste inicial: há relatos recentes de rejeição de pacotes com som no Business mesmo quando o Messenger regular aceita. O comportamento pode variar conforme a versão/rollout.
+
+**Atenção:** o WhatsApp rejeita o pacote inteiro se qualquer som estiver malformado, com codec/container incorreto ou fora dos limites. A versão atual verifica extensão/MIME, tamanho e duração, mas ainda não inspeciona integralmente o codec/container. Portanto, a importação sonora permanece experimental até os testes e a validação de mídia serem concluídos.
