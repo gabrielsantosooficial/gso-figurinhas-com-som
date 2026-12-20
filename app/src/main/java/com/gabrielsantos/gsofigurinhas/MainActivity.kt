@@ -3,6 +3,10 @@ package com.gabrielsantos.gsofigurinhas
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color as AndroidColor
+import android.graphics.Paint
+import android.media.MediaMetadataRetriever
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -24,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import java.io.File
 import java.io.FileOutputStream
+import kotlin.math.min
 
 private val Ink=Color(0xFF101116)
 private val Panel=Color(0xFF1B1D25)
@@ -32,31 +37,63 @@ private val Gold=Color(0xFFFFA33B)
 class MainActivity:ComponentActivity() {
  private val packId=StickerContentProvider.PACK_ID
  private fun dir()=File(filesDir,"packs/$packId").apply { mkdirs() }
+ private fun refreshImages()=dir().listFiles()?.filter { it.extension=="webp" && it.name!="tray.webp" }?.sortedBy { it.name } ?: emptyList()
+ private fun saveWebp(bitmap:Bitmap,file:File,maxBytes:Int):Boolean {
+  var quality=90
+  do {
+   FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.WEBP_LOSSY,quality,it) }
+   if(file.length()<=maxBytes) return true
+   quality-=8
+  } while(quality>=34)
+  file.delete()
+  return false
+ }
+ private fun createTray(source:Bitmap) {
+  val tray=Bitmap.createBitmap(96,96,Bitmap.Config.ARGB_8888)
+  val canvas=Canvas(tray); canvas.drawColor(AndroidColor.TRANSPARENT)
+  val scale=min(96f/source.width,96f/source.height)
+  val w=source.width*scale; val h=source.height*scale
+  val paint=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+  canvas.drawBitmap(source,null,android.graphics.RectF((96-w)/2,(96-h)/2,(96+w)/2,(96+h)/2),paint)
+  saveWebp(tray,File(dir(),"tray.webp"),50*1024)
+  tray.recycle()
+ }
  override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);setContent { GsoApp() }}
  @Composable private fun GsoApp() {
-  var items by remember { mutableStateOf(dir().listFiles()?.filter { it.extension=="webp" } ?: emptyList()) }
-  var audioLabel by remember { mutableStateOf("Nenhum áudio selecionado") }
+  var items by remember { mutableStateOf(refreshImages()) }
+  var audioLabel by remember { mutableStateOf("Escolha uma figurinha e associe um áudio.") }
   val imagePicker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()){ uri ->
    if(uri!=null) try {
-    val bmp=contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } ?: error("Imagem inválida")
+    val original=contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } ?: error("Imagem inválida")
+    val square=Bitmap.createBitmap(512,512,Bitmap.Config.ARGB_8888)
+    val canvas=Canvas(square); canvas.drawColor(AndroidColor.TRANSPARENT)
+    val scale=min(512f/original.width,512f/original.height)
+    val w=original.width*scale; val h=original.height*scale
+    canvas.drawBitmap(original,null,android.graphics.RectF((512-w)/2,(512-h)/2,(512+w)/2,(512+h)/2),Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+    original.recycle()
     val out=File(dir(),"gso_${System.currentTimeMillis()}.webp")
-    FileOutputStream(out).use { bmp.compress(Bitmap.CompressFormat.WEBP_LOSSY,85,it) }; bmp.recycle()
-    items=dir().listFiles()?.filter { it.extension=="webp" } ?: emptyList()
-    Toast.makeText(this,"Figurinha adicionada",Toast.LENGTH_SHORT).show()
+    val ok=saveWebp(square,out,100*1024)
+    createTray(square); square.recycle()
+    if(!ok) error("A imagem ficou acima de 100 KB. Tente uma imagem mais simples.")
+    items=refreshImages()
+    Toast.makeText(this,"Figurinha pronta: 512 × 512 WebP",Toast.LENGTH_SHORT).show()
    } catch(e:Exception){Toast.makeText(this,e.message ?: "Falha ao importar",Toast.LENGTH_LONG).show()}
   }
   val audioPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){ uri ->
    if(uri!=null) try {
-    val mime=contentResolver.getType(uri).orEmpty()
-    val ext=if(mime.contains("ogg")) "opus" else if(mime.contains("mp4") || mime.contains("audio")) "m4a" else ""
-    if(ext.isEmpty()) Toast.makeText(this,"Escolha áudio OPUS ou M4A",Toast.LENGTH_LONG).show()
-    else {
-     val target=File(dir(),"som_${System.currentTimeMillis()}.$ext")
-     contentResolver.openInputStream(uri)?.use { input -> target.outputStream().use { input.copyTo(it) } }
-     audioLabel=target.name
-     Toast.makeText(this,"Áudio importado. Associação individual será habilitada na próxima etapa.",Toast.LENGTH_LONG).show()
-    }
-   }catch(e:Exception){Toast.makeText(this,"Não foi possível importar o áudio.",Toast.LENGTH_LONG).show()}
+    val last=refreshImages().lastOrNull() ?: error("Adicione uma figurinha antes de escolher o áudio.")
+    val mime=contentResolver.getType(uri).orEmpty().lowercase()
+    val ext=when { mime.contains("ogg") -> "opus"; mime.contains("mp4") -> "m4a"; else -> "" }
+    if(ext.isEmpty()) error("Escolha um arquivo OPUS (Ogg) ou M4A (AAC). MP3/WAV precisam ser convertidos.")
+    val target=File(dir(),last.nameWithoutExtension+"."+ext)
+    contentResolver.openInputStream(uri)?.use { input -> target.outputStream().use { input.copyTo(it) } } ?: error("Não foi possível ler o áudio.")
+    if(target.length()>256*1024){target.delete();error("O áudio ultrapassa 256 KB. Escolha um arquivo menor.")}
+    val retriever=MediaMetadataRetriever()
+    val duration=try { retriever.setDataSource(target.absolutePath); retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L } finally { retriever.release() }
+    if(duration<=0 || duration>10_000){target.delete();error("O áudio precisa ter no máximo 10 segundos e ser válido.")}
+    audioLabel="Áudio associado a ${last.name}: ${target.name}"
+    Toast.makeText(this,"Som associado à última figurinha!",Toast.LENGTH_SHORT).show()
+   }catch(e:Exception){Toast.makeText(this,e.message ?: "Falha ao importar áudio",Toast.LENGTH_LONG).show()}
   }
   MaterialTheme(colorScheme=darkColorScheme(primary=Gold,background=Ink,surface=Panel)) {
    Surface(Modifier.fillMaxSize(),color=Ink) {
@@ -70,19 +107,23 @@ class MainActivity:ComponentActivity() {
       Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(22.dp)) {
        Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         Text("Seu estúdio de figurinhas",color=Color.White,style=MaterialTheme.typography.titleLarge)
-        Text("Adicione imagens e prepare seu pacote para o WhatsApp.",color=Color.LightGray)
+        Text("Imagens são ajustadas para 512 × 512 e WebP, respeitando o limite de 100 KB.",color=Color.LightGray)
         Button(onClick={imagePicker.launch("image/*")},modifier=Modifier.fillMaxWidth()){
          Icon(Icons.Default.Image,null);Spacer(Modifier.width(8.dp));Text("Adicionar imagem")
         }
-        OutlinedButton(onClick={audioPicker.launch(arrayOf("audio/ogg","audio/mp4","audio/*"))},modifier=Modifier.fillMaxWidth()){
-         Icon(Icons.Default.GraphicEq,null);Spacer(Modifier.width(8.dp));Text("Escolher áudio")
+        OutlinedButton(onClick={audioPicker.launch(arrayOf("audio/ogg","audio/mp4"))},modifier=Modifier.fillMaxWidth()){
+         Icon(Icons.Default.GraphicEq,null);Spacer(Modifier.width(8.dp));Text("Adicionar som à última figurinha")
         }
         Text(audioLabel,color=Gold,style=MaterialTheme.typography.bodySmall)
        }
       }
      }
      item { Row(verticalAlignment=Alignment.CenterVertically){Text("Meu pacote",color=Color.White,style=MaterialTheme.typography.titleLarge);Spacer(Modifier.weight(1f));Text("${items.size}/30",color=Gold)} }
-     items(items.size){i -> Card(colors=CardDefaults.cardColors(containerColor=Panel)){Row(Modifier.fillMaxWidth().padding(14.dp),verticalAlignment=Alignment.CenterVertically){Text(items[i].name,color=Color.White,modifier=Modifier.weight(1f));Text("WEBP",color=Gold)}}}
+     items(items.size){i ->
+      val f=items[i]
+      val sound=File(dir(),f.nameWithoutExtension+".opus").exists() || File(dir(),f.nameWithoutExtension+".m4a").exists()
+      Card(colors=CardDefaults.cardColors(containerColor=Panel)){Row(Modifier.fillMaxWidth().padding(14.dp),verticalAlignment=Alignment.CenterVertically){Text(f.name,color=Color.White,modifier=Modifier.weight(1f));Text(if(sound)"COM SOM" else "SEM SOM",color=Gold)}}
+     }
      item {
       Button(onClick={
        if(items.size !in 3..30) Toast.makeText(this@MainActivity,"Adicione de 3 a 30 figurinhas.",Toast.LENGTH_LONG).show()
@@ -93,7 +134,7 @@ class MainActivity:ComponentActivity() {
         try{startActivity(intent)}catch(e:Exception){Toast.makeText(this@MainActivity,"WhatsApp não encontrado.",Toast.LENGTH_LONG).show()}
        }
       },modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Send,null);Spacer(Modifier.width(8.dp));Text("Adicionar pacote ao WhatsApp")}
-      Text("O pacote exige de 3 a 30 figurinhas. A compatibilidade de áudio depende da versão do WhatsApp.",color=Color.LightGray,style=MaterialTheme.typography.bodySmall)
+      Text("Pacote estático: 3 a 30 figurinhas. Áudios: OPUS/M4A, até 10 s e 256 KB. O WhatsApp precisa suportar Sticker Sounds.",color=Color.LightGray,style=MaterialTheme.typography.bodySmall)
      }
     }
    }
