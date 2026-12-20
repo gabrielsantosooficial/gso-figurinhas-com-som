@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.*
@@ -61,9 +62,11 @@ class MainActivity:ComponentActivity() {
  override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);setContent { GsoApp() }}
  @Composable private fun GsoApp() {
   var items by remember { mutableStateOf(refreshImages()) }
+  var selectedName by remember { mutableStateOf(items.lastOrNull()?.name.orEmpty()) }
   var audioLabel by remember { mutableStateOf("Escolha uma figurinha e associe um áudio.") }
   val imagePicker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()){ uri ->
    if(uri!=null) try {
+    if(items.size>=30) error("O pacote já tem 30 figurinhas. Remova uma antes de adicionar outra.")
     val original=contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } ?: error("Imagem inválida")
     val square=Bitmap.createBitmap(512,512,Bitmap.Config.ARGB_8888)
     val canvas=Canvas(square); canvas.drawColor(AndroidColor.TRANSPARENT)
@@ -76,12 +79,13 @@ class MainActivity:ComponentActivity() {
     createTray(square); square.recycle()
     if(!ok) error("A imagem ficou acima de 100 KB. Tente uma imagem mais simples.")
     items=refreshImages()
+    selectedName=out.name
     Toast.makeText(this,"Figurinha pronta: 512 × 512 WebP",Toast.LENGTH_SHORT).show()
    } catch(e:Exception){Toast.makeText(this,e.message ?: "Falha ao importar",Toast.LENGTH_LONG).show()}
   }
   val audioPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){ uri ->
    if(uri!=null) try {
-    val last=refreshImages().lastOrNull() ?: error("Adicione uma figurinha antes de escolher o áudio.")
+    val last=refreshImages().firstOrNull { it.name==selectedName } ?: error("Toque em uma figurinha da lista para selecioná-la antes de adicionar o áudio.")
     val mime=contentResolver.getType(uri).orEmpty().lowercase()
     val ext=when { mime.contains("ogg") -> "opus"; mime.contains("mp4") -> "m4a"; else -> "" }
     if(ext.isEmpty()) error("Escolha um arquivo OPUS (Ogg) ou M4A (AAC). MP3/WAV precisam ser convertidos.")
@@ -112,7 +116,7 @@ class MainActivity:ComponentActivity() {
          Icon(Icons.Default.Image,null);Spacer(Modifier.width(8.dp));Text("Adicionar imagem")
         }
         OutlinedButton(onClick={audioPicker.launch(arrayOf("audio/ogg","audio/mp4"))},modifier=Modifier.fillMaxWidth()){
-         Icon(Icons.Default.GraphicEq,null);Spacer(Modifier.width(8.dp));Text("Adicionar som à última figurinha")
+         Icon(Icons.Default.GraphicEq,null);Spacer(Modifier.width(8.dp));Text("Adicionar som à figurinha selecionada")
         }
         Text(audioLabel,color=Gold,style=MaterialTheme.typography.bodySmall)
        }
@@ -122,7 +126,7 @@ class MainActivity:ComponentActivity() {
      items(items.size){i ->
       val f=items[i]
       val sound=File(dir(),f.nameWithoutExtension+".opus").exists() || File(dir(),f.nameWithoutExtension+".m4a").exists()
-      Card(colors=CardDefaults.cardColors(containerColor=Panel)){Row(Modifier.fillMaxWidth().padding(14.dp),verticalAlignment=Alignment.CenterVertically){Text(f.name,color=Color.White,modifier=Modifier.weight(1f));Text(if(sound)"COM SOM" else "SEM SOM",color=Gold)}}
+      Card(onClick={selectedName=f.name},colors=CardDefaults.cardColors(containerColor=if(selectedName==f.name) Color(0xFF34303A) else Panel),shape=RoundedCornerShape(16.dp)){Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(f.name,color=Color.White);Text(if(sound)"COM SOM" else "SEM SOM",color=Gold,style=MaterialTheme.typography.labelSmall);if(selectedName==f.name) Text("SELECIONADA",color=Gold,style=MaterialTheme.typography.labelSmall)};IconButton(onClick={f.delete();File(dir(),f.nameWithoutExtension+".opus").delete();File(dir(),f.nameWithoutExtension+".m4a").delete();items=refreshImages();if(selectedName==f.name) selectedName=items.lastOrNull()?.name.orEmpty();Toast.makeText(this@MainActivity,"Figurinha removida.",Toast.LENGTH_SHORT).show()}){Icon(Icons.Default.Delete,contentDescription="Excluir figurinha",tint=Color.LightGray)}}}
      }
      item {
       Button(onClick={
