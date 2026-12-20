@@ -7,6 +7,8 @@ import android.graphics.Canvas
 import android.graphics.Color as AndroidColor
 import android.graphics.Paint
 import android.media.MediaMetadataRetriever
+import android.media.MediaExtractor
+import android.media.MediaFormat
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -87,7 +89,7 @@ class MainActivity:ComponentActivity() {
    if(uri!=null) try {
     val last=refreshImages().firstOrNull { it.name==selectedName } ?: error("Toque em uma figurinha da lista para selecioná-la antes de adicionar o áudio.")
     val mime=contentResolver.getType(uri).orEmpty().lowercase()
-    val ext=when { mime.contains("ogg") -> "opus"; mime.contains("mp4") -> "m4a"; else -> "" }
+    val ext=when { mime.contains("ogg") || mime.contains("opus") -> "opus"; mime.contains("mp4") || mime.contains("m4a") -> "m4a"; else -> "" }
     if(ext.isEmpty()) error("Escolha um arquivo OPUS (Ogg) ou M4A (AAC). MP3/WAV precisam ser convertidos.")
     val target=File(dir(),last.nameWithoutExtension+"."+ext)
     contentResolver.openInputStream(uri)?.use { input -> target.outputStream().use { input.copyTo(it) } } ?: error("Não foi possível ler o áudio.")
@@ -95,8 +97,16 @@ class MainActivity:ComponentActivity() {
     val retriever=MediaMetadataRetriever()
     val duration=try { retriever.setDataSource(target.absolutePath); retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L } finally { retriever.release() }
     if(duration<=0 || duration>10_000){target.delete();error("O áudio precisa ter no máximo 10 segundos e ser válido.")}
+    val extractor=MediaExtractor()
+    val audioCodecs=try {
+     extractor.setDataSource(target.absolutePath)
+     (0 until extractor.trackCount).mapNotNull { i -> extractor.getTrackFormat(i).getString(MediaFormat.KEY_MIME) }.filter { it.startsWith("audio/") }
+    } finally { extractor.release() }
+    val codecOk=if(ext=="opus") audioCodecs.any { it=="audio/opus" } else audioCodecs.any { it=="audio/mp4a-latm" }
+    if(!codecOk){target.delete();error(if(ext=="opus") "O arquivo Ogg não contém áudio Opus válido." else "O arquivo M4A não contém áudio AAC compatível.")}
+    File(dir(),last.nameWithoutExtension+(if(ext=="opus") ".m4a" else ".opus")).delete()
     audioLabel="Áudio associado a ${last.name}: ${target.name}"
-    Toast.makeText(this,"Som associado à última figurinha!",Toast.LENGTH_SHORT).show()
+    Toast.makeText(this,"Som associado à figurinha selecionada!",Toast.LENGTH_SHORT).show()
    }catch(e:Exception){Toast.makeText(this,e.message ?: "Falha ao importar áudio",Toast.LENGTH_LONG).show()}
   }
   MaterialTheme(colorScheme=darkColorScheme(primary=Gold,background=Ink,surface=Panel)) {
