@@ -1,61 +1,99 @@
-# GSO Figurinhas com Som
+# Gabriel Santos Oficial | Figurinhas Com Som
 
-Aplicativo Android de **Gabriel Santos Oficial** para criar pacotes de figurinhas pessoais e adicioná-los ao WhatsApp.
+Aplicativo Android nativo (Java) de figurinhas com som para WhatsApp.
+Cria figurinha animada com som a partir de vídeo, foto estática, pacote
+oficial com 6 figurinhas com som, central de votação, área ADM,
+notificação nativa com som personalizado e atualização dentro do app.
 
-## Implementado nesta primeira base
-- Aplicativo Android nativo em Kotlin + Jetpack Compose.
-- Importação de imagens da galeria.
-- Ajuste proporcional para 512 × 512, fundo transparente e exportação WebP.
-- Tentativa progressiva de compressão para respeitar o limite de 100 KB por figurinha estática.
-- Ícone de bandeja gerado em 96 × 96.
-- Seleção de qualquer figurinha da lista para associar um áudio OPUS/Ogg ou M4A/MP4.
-- Validação de duração (até 10 s) e tamanho (até 256 KB) do arquivo de áudio.
-- ContentProvider Android com a coluna `sticker_sound_file_name` e entrega dos arquivos pela rota `stickers_asset`.
-- Botão de solicitação de inclusão do pacote no WhatsApp.
-- Workflow GitHub Actions para gerar APK de depuração.
+**Este é o aplicativo que funciona de verdade** — as figurinhas sobem
+para o WhatsApp pelo mecanismo oficial de pacotes
+(`ENABLE_STICKER_PACK` + `StickerContentProvider`). Antes de editar,
+leia `AGENTS.md` e `INSTRUCOES-CHATGPT.md`: lá estão as regras que
+NUNCA podem ser quebradas.
 
-## Requisitos oficiais do WhatsApp
-- Pacotes estáticos: 3 a 30 figurinhas.
-- Imagem estática: WebP, exatamente 512 × 512, até 100 KB.
-- Ícone da bandeja: 96 × 96, até 50 KB.
-- Som opcional por figurinha: Ogg Opus (`.opus`) ou AAC em MP4 (`.m4a`), até 10 segundos e 256 KB.
-- O WhatsApp Android precisa ter suporte a Sticker Sounds (a documentação atual indica 2.26.48.10 ou superior).
-- O pacote pode misturar figurinhas com e sem som. Não pode misturar figurinhas estáticas e animadas no mesmo pacote.
+## Como compilar
 
-## Limitações ainda abertas
-- A importação verifica tamanho, duração e o codec de áudio reconhecido pelo Android (Opus em Ogg ou AAC em MP4). Ainda não converte áudio arbitrário (MP3/WAV) automaticamente.
-- Ainda falta conversão automática de MP3/WAV, editor visual completo, ordenação e gerenciamento de múltiplos pacotes.
-- Falta editor visual com recorte manual, texto, contorno e remoção de fundo.
-- Exclusão individual de figurinhas já disponível; ordenação e gerenciamento de múltiplos pacotes ainda não implementados.
-- Falta teste de ponta a ponta em aparelho real com WhatsApp compatível. Não considerar o áudio validado até esse teste.
-- A primeira versão gera apenas pacotes estáticos.
+Requisitos: JDK 17, Android SDK (compileSdk 30). No Android Studio,
+abra esta pasta e rode o módulo `app`. Pela linha de comando:
 
-## Compilação
-O workflow **Build GSO Figurinhas APK** executa em push na branch `main` e também pode ser iniciado manualmente pela aba Actions quando habilitado. O arquivo `app-debug.apk` é publicado como artefato `GSO-Figurinhas-APK`.
+```bash
+./gradlew assembleDebug
+# APK em app/build/outputs/apk/debug/app-debug.apk
+```
 
-## Identidade do app
-- Nome: GSO Figurinhas
-- Marca: Gabriel Santos Oficial
-- Application ID: `com.gabrielsantos.gsofigurinhas`
-- Identificador inicial do pacote: `gso_meu_pacote`
+No GitHub, o workflow `.github/workflows/build.yml` compila o APK
+debug a cada push e deixa o arquivo como artefato para baixar.
 
-## Referências técnicas
-- [WhatsApp Stickers - Android](https://github.com/WhatsApp/stickers/tree/main/Android)
-- [WhatsApp Sticker Sounds](https://github.com/WhatsApp/stickers/wiki/Sticker-Sounds)
+## Assinatura (importante!)
 
-Use somente imagens, gravações e áudios que você criou ou tem direito de utilizar.
+O APK publicado é assinado com uma chave debug guardada FORA deste
+repositório. Para uma versão nova **instalar por cima** da atual sem
+desinstalar (e sem perder as figurinhas criadas), ela precisa ser
+assinada com **a mesma chave**. Nunca coloque a chave neste
+repositório: no GitHub Actions ela entra como secret
+`DEBUG_KEYSTORE_BASE64` (veja o workflow). Sem a mesma chave, o
+Android recusa instalar por cima e o usuário perde os dados do app
+ao desinstalar.
 
-## Resultado da primeira compilação
+## Estrutura
 
-Build #5: compilação `assembleDebug` concluída com sucesso. Artefato `GSO-Figurinhas-APK` publicado no GitHub Actions. Isso confirma a compilação do código, mas não substitui teste de instalação e importação em aparelho real.
+- `app/src/main/java/com/gabrielsantosooficial/figurinhas/` — código
+  Java. Núcleo WhatsApp: `StickerContentProvider`, `PackStore`,
+  `MediaConverter`, `AnimatedWebPWriter`, `OggOpusMuxer`,
+  `Mp4AudioMuxer`, `SoundValidator`, `StickerPackValidator`.
+- `app/src/main/assets/` — `contents.json` + pacote oficial `gso1`
+  (6 pares `.webp` + `.opus` e `tray.png`). Não recomprimir.
+- `docs/` — documentação técnica, especificação completa e o passo
+  a passo de notificações (OneSignal/Firebase).
 
-## Teste recomendado
+## Atualização dentro do app
 
-1. Instale o APK de depuração em um Android.
-2. Use WhatsApp Messenger atualizado para pelo menos 2.26.48.10.
-3. Crie um pacote com 3 ou mais WebP válidos.
-4. Teste primeiro um pacote sem som.
-5. Depois teste sons curtos que você tenha direito de usar, em Ogg Opus `.opus` ou AAC/MP4 `.m4a`, até 10 segundos e 256 KB (preferência: até 100 KB).
-6. Não use WhatsApp Business como único teste inicial: há relatos recentes de rejeição de pacotes com som no Business mesmo quando o Messenger regular aceita. O comportamento pode variar conforme a versão/rollout.
+O app já sabe se atualizar sozinho: ele consulta um manifesto JSON
+num link fixo e, se houver versão nova, mostra o cartão "Nova
+atualização disponível — clique aqui para atualizar", baixa o APK
+com progresso e abre o instalador do Android. O link do manifesto é
+configurado na tela ADM do app.
 
-**Atenção:** o WhatsApp rejeita o pacote inteiro se qualquer som estiver malformado, com codec/container incorreto ou fora dos limites. A versão atual verifica tamanho, duração e o codec identificado pelo Android, mas a validação final ainda depende de teste real no WhatsApp. Portanto, a importação sonora permanece experimental até os testes e a validação de mídia serem concluídos.
+Com este repositório no GitHub, o caminho recomendado é publicar cada
+versão em **GitHub Releases** com dois arquivos: `versao.json` e o
+APK. O manifesto segue este formato:
+
+```json
+{"versionCode":12,"versionName":"12.0","apkUrl":"https://github.com/SEU-USUARIO/SEU-REPO/releases/download/v12/app.apk","notes":"o que mudou","sha256":"..."}
+```
+
+E o link colado no ADM é a URL do `versao.json` do release mais
+recente (ou um link fixo `releases/latest/download/versao.json`).
+
+Observação honesta: o Android sempre baixa o pacote novo — o que o
+app faz é automatizar tudo dentro dele, sem o usuário caçar APK por
+fora. Atualização 100% silenciosa, sem nenhuma tela, só existe via
+Play Store.
+
+## Licença
+
+Baseado no projeto de exemplo oficial WhatsApp/stickers (licença
+BSD, veja `docs/README-upstream-whatsapp-stickers.md`).
+
+## Arquivos binários em `.b64` (branch `muse-v11-funcional`)
+
+Esta branch é o app Java **funcional** (v11) que sobe figurinhas com som no
+WhatsApp. A `main` antiga (Kotlin) não sobe figurinhas — não use ela como base.
+
+Os arquivos binários (png, webp, opus, wav, jar) estão codificados como texto
+com extensão `.b64` no mesmo caminho (ex.: `01_coringa.webp.b64`), porque o
+envio foi feito em texto. Antes de compilar ou editar, restaure tudo:
+
+```bash
+bash scripts/restaurar-binarios.sh   # Windows: scripts\restaurar-binarios.bat
+```
+
+O script decodifica cada `.b64` de volta ao arquivo original e confere o
+SHA-256 contra `BINARIOS-SHA256.txt` — os assets oficiais ficam byte a byte
+iguais. **Nunca edite um `.b64` na mão.** Para trocar um binário, substitua o
+arquivo restaurado e gere o `.b64` de novo (`base64 -w 76 arquivo > arquivo.b64`).
+O GitHub Actions já roda a restauração antes de compilar.
+
+Arquivos antigos da versão Kotlin que restarem nesta branch (ex.: `.kt`,
+`build.gradle.kts`, `settings.gradle.kts`) devem ser ignorados/removidos —
+o projeto válido é o Java com `build.gradle`/`settings.gradle`.
