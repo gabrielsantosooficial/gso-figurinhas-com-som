@@ -1,0 +1,315 @@
+COPIE ESTE APLICATIVO EXATAMENTE — APP ANDROID DE FIGURINHAS COM SOM PARA WHATSAPP
+
+Você é um desenvolvedor Android sênior. Crie um aplicativo Android completo e funcional copiando EXATAMENTE a especificação abaixo. Não invente outra arquitetura, não troque nomes, não simplifique o mecanismo de importação. Se algum detalhe não estiver especificado, siga o projeto de exemplo oficial "WhatsApp/stickers" (Android, Java), que é a base deste app. Entregue o código completo, arquivo por arquivo, pronto para compilar no Android Studio/Gradle, e no final uma lista de conferência do que foi implementado.
+
+============================================================
+1. O QUE O APP É
+============================================================
+
+- App Android nativo em JAVA (não Kotlin, não Flutter, não React Native), Java 8 (sourceCompatibility/targetCompatibility 1.8).
+- Base: projeto de exemplo oficial WhatsApp/stickers (Android), adaptado com suporte a som nas figurinhas.
+- Build: Gradle 8.7 + Android Gradle Plugin 8.5.2 + JDK 17.
+- compileSdkVersion 30, minSdkVersion 15, targetSdkVersion 30.
+- Dependências: androidx.appcompat:appcompat:1.3.1, com.google.android.material:material:1.4.0, androidx.recyclerview:recyclerview:1.2.1, androidx.constraintlayout:constraintlayout:2.1.0 e Fresco 2.5.0 (fresco, webpsupport, animated-webp, animated-base) para exibir WebP animado nas telas do app.
+- Nome do app (label): "Gabriel Santos Oficial | Figurinhas Com Som".
+- Package (applicationId): com.gabrielsantosooficial.figurinhas
+- Namespace: com.gabrielsantosooficial.figurinhas
+- O app tem DUAS funções, e só duas:
+  a) Mostrar o pacote oficial de figurinhas animadas com som e adicionar esse pacote ao WhatsApp.
+  b) Um editor simples para o usuário criar a própria figurinha a partir de um vídeo (com o som do vídeo) e adicionar ao WhatsApp.
+- NÃO crie tela de administrador, NÃO crie login, NÃO crie catálogo online, NÃO crie menu extra. A única entrada do editor é um botão claro "Criar figurinha".
+- Visual simples e claro, estilo do exemplo oficial: tema MaterialComponents.Light, colorAccent #128C7E, botão verde "Add to WhatsApp" (drawable btn_green), lista de pacotes e tela de detalhes do pacote com grade de figurinhas. Zero emoji como ícone na interface: ícones são vetoriais (vector drawable/SVG).
+
+============================================================
+2. O MECANISMO QUE FUNCIONA PARA SUBIR FIGURINHAS NO WHATSAPP
+(ESTA É A PARTE MAIS IMPORTANTE — NÃO FAÇA DE OUTRO JEITO)
+============================================================
+
+Figurinha NÃO se "envia" para o WhatsApp compartilhando arquivo .webp solto, nem por API de rede, nem por biblioteca não-oficial, nem copiando arquivo para a pasta do WhatsApp. O único caminho oficial é o app oferecer um PACOTE de figurinhas por um ContentProvider próprio e pedir ao WhatsApp, por uma Intent, para importar esse pacote. Quem copia e guarda as figurinhas é o WhatsApp; o nosso app só precisa continuar instalado para o pacote poder ser atualizado.
+
+São só duas peças:
+
+PEÇA 1 — Intent de importação (disparada ao tocar em "Add to WhatsApp"):
+
+    Intent intent = new Intent();
+    intent.setAction("com.whatsapp.intent.action.ENABLE_STICKER_PACK");
+    intent.putExtra("sticker_pack_id", identifier);            // ex.: "gso1"
+    intent.putExtra("sticker_pack_authority", BuildConfig.CONTENT_PROVIDER_AUTHORITY);
+    intent.putExtra("sticker_pack_name", stickerPackName);
+    startActivityForResult(intent, 200);
+
+- Os três extras são EXATAMENTE "sticker_pack_id", "sticker_pack_authority" e "sticker_pack_name". Não mude essas strings: são o contrato com o WhatsApp.
+- Antes de disparar, verifique se WhatsApp (com.whatsapp) ou WhatsApp Business (com.whatsapp.w4b) estão instalados; se os dois estiverem e o pacote ainda não estiver em nenhum, use Intent.createChooser para o usuário escolher; se já estiver em um deles, direcione para o outro com intent.setPackage(...).
+- Se o WhatsApp recusar por validação, o resultado volta RESULT_CANCELED com o extra "validation_error" contendo o motivo. Em build DEBUG, mostre esse texto num diálogo: é o primeiro lugar para olhar quando "dá erro ao salvar no WhatsApp".
+
+PEÇA 2 — ContentProvider que serve metadados e arquivos ao WhatsApp (seção 4).
+
+Verificação opcional de "pacote já adicionado" (WhitelistCheck): consultar
+content://com.whatsapp.provider.sticker_whitelist_check/is_whitelisted?authority=<authority>&identifier=<identifier>
+(e o equivalente com.whatsapp.w4b para o Business), coluna "result" 0/1. Por isso o AndroidManifest declara <queries> com os pacotes com.whatsapp e com.whatsapp.w4b (visibilidade de pacotes no Android 11+).
+
+============================================================
+3. IDENTIFICADORES (OS TRÊS PRECISAM BATER)
+============================================================
+
+1. Package do app: com.gabrielsantosooficial.figurinhas
+2. Authority do ContentProvider: com.gabrielsantosooficial.figurinhas.stickercontentprovider
+   - Gerada no app/build.gradle como applicationId + ".stickercontentprovider", injetada no manifest via manifestPlaceholders = [contentProviderAuthority: contentProviderAuthority] e no código via buildConfigField("String", "CONTENT_PROVIDER_AUTHORITY", "\"${contentProviderAuthority}\"").
+   - No manifest: android:authorities="${contentProviderAuthority}".
+   - Regra dura: a authority TEM que começar com o package do app; o onCreate() do provider lança exceção se não começar.
+3. Identifier do pacote oficial: "gso1" — é o campo "identifier" no contents.json E o nome da pasta em app/src/main/assets/gso1/. É ele que vai no extra "sticker_pack_id" da intent.
+
+============================================================
+4. StickerContentProvider (CONTRATO COM O WHATSAPP — NÃO MUDE AS STRINGS)
+============================================================
+
+Classe StickerContentProvider extends ContentProvider, declarada no manifest assim:
+
+    <provider
+        android:name=".StickerContentProvider"
+        android:authorities="${contentProviderAuthority}"
+        android:enabled="true"
+        android:exported="true"
+        android:readPermission="com.whatsapp.sticker.READ" />
+
+Só o WhatsApp consegue ler (readPermission). insert/update/delete lançam UnsupportedOperationException: o provider é somente leitura.
+
+Rotas do UriMatcher (authority = BuildConfig.CONTENT_PROVIDER_AUTHORITY):
+- content://<authority>/metadata                        -> Cursor com todos os pacotes
+- content://<authority>/metadata/{identifier}           -> Cursor com um pacote
+- content://<authority>/stickers/{identifier}           -> Cursor com as figurinhas do pacote
+- content://<authority>/stickers_asset/{identifier}/{arquivo} -> bytes do arquivo (WebP, tray PNG ou som) via openAssetFile()
+
+Colunas do cursor de metadados (nomes exatos):
+sticker_pack_identifier, sticker_pack_name, sticker_pack_publisher,
+sticker_pack_icon, android_play_store_link, ios_app_download_link,
+sticker_pack_publisher_email, sticker_pack_publisher_website,
+sticker_pack_privacy_policy_website, sticker_pack_license_agreement_website,
+image_data_version, whatsapp_will_not_cache_stickers (0/1),
+animated_sticker_pack (0/1).
+
+Colunas do cursor de figurinhas (nomes exatos):
+sticker_file_name, sticker_emoji (emojis separados por vírgula),
+sticker_accessibility_text e sticker_sound_file_name.
+- sticker_sound_file_name é a coluna do som: nome do arquivo .opus/.m4a daquela figurinha, ou null/vazio se a figurinha não tem som. WhatsApp antigo ignora a coluna.
+
+getType() devolve: "image/webp" para figurinha, "image/png" para o tray,
+"audio/ogg" para som .opus e "audio/mp4" para som .m4a.
+
+openAssetFile() só serve arquivo que pertence de verdade a um pacote conhecido
+(tray, image_file ou sound_file de alguma figurinha daquele identifier);
+qualquer outro caminho retorna null. Rejeite fileName contendo ".." ou "/".
+- Pacote oficial: servir de assets com AssetManager.openFd(identifier + "/" + fileName).
+- Pacote pessoal do editor: servir do filesDir com ParcelFileDescriptor.open(file, MODE_READ_ONLY) embrulhado em AssetFileDescriptor(pfd, 0, file.length()).
+
+============================================================
+5. contents.json E A PASTA DO PACOTE OFICIAL
+============================================================
+
+Estrutura:
+app/src/main/assets/contents.json
+app/src/main/assets/gso1/tray.png
+app/src/main/assets/gso1/01_coringa.webp
+app/src/main/assets/gso1/01_coringa.opus
+... (6 figurinhas, cada uma um par .webp animado + .opus)
+
+O som NÃO está embutido dentro do WebP. A associação é por nome de arquivo:
+cada figurinha tem "image_file" e o campo opcional "sound_file", com os dois
+arquivos na mesma pasta do pacote. O ContentFileParser lê "sound_file" para
+Sticker.soundFileName, o provider devolve esse nome na coluna
+sticker_sound_file_name e serve o arquivo pela rota stickers_asset.
+
+contents.json do pacote oficial (estrutura exata):
+
+{
+  "android_play_store_link": "",
+  "ios_app_store_link": "",
+  "sticker_packs": [
+    {
+      "identifier": "gso1",
+      "name": "Gabriel Santos Oficial",
+      "publisher": "Gabriel Santos Oficial",
+      "tray_image_file": "tray.png",
+      "image_data_version": "1",
+      "avoid_cache": false,
+      "publisher_email": "",
+      "publisher_website": "https://gabrielsantosooficial.blogspot.com",
+      "privacy_policy_website": "",
+      "license_agreement_website": "",
+      "animated_sticker_pack": true,
+      "stickers": [
+        {
+          "image_file": "01_coringa.webp",
+          "emojis": ["🃏", "😂", "🔊"],
+          "accessibility_text": "Coringa rindo, figurinha animada com som.",
+          "sound_file": "01_coringa.opus"
+        }
+        // ... demais figurinhas no mesmo formato
+      ]
+    }
+  ]
+}
+
+Regras:
+- A ordem das figurinhas no WhatsApp é a ordem no JSON.
+- image_data_version: TODA alteração de figurinha, som, tray ou nome do pacote exige incrementar essa string ("1" -> "2" -> ...), senão o WhatsApp considera o pacote igual (cache) e não atualiza.
+- tray.png: ícone do pacote na bandeja do WhatsApp, PNG 96x96 px, no máximo 50 KB.
+- Cada figurinha tem de 1 a 3 emojis (alimentam a busca do WhatsApp) e accessibility_text.
+
+DETALHE CRÍTICO DE BUILD — sem isto nada importa:
+No app/build.gradle é obrigatório:
+
+    aaptOptions {
+        noCompress "webp", "opus", "m4a"
+    }
+
+Sem isso os arquivos são comprimidos dentro do APK, o openFd() do provider falha e o WhatsApp não consegue ler nenhuma figurinha nem som.
+
+============================================================
+6. FORMATOS, DIMENSÕES E LIMITES (VALIDAR TUDO ANTES DE OFERECER AO WHATSAPP)
+============================================================
+
+Se qualquer item falhar, o WhatsApp rejeita o PACOTE INTEIRO na importação.
+Por isso o app valida tudo antes (StickerPackValidator) e nunca expõe pacote fora da regra.
+
+- Pacote: de 3 a 30 figurinhas. Identifier, nome e publisher com no máximo 128 caracteres cada.
+- Figurinha: WebP EXATAMENTE 512x512 px.
+  - Estática: no máximo 100 KB.
+  - Animada: no máximo 500 KB, duração total da animação no máximo 10 segundos, cada frame com no mínimo 8 ms.
+  - Não misture figurinha estática e animada no mesmo pacote: animated_sticker_pack true exige TODAS animadas; false exige TODAS estáticas.
+- Tray: PNG, entre 24 e 512 px de lado (use 96x96), no máximo 50 KB.
+- Emojis por figurinha: mínimo 1, máximo 3.
+- accessibility_text: máximo 125 caracteres (estática) / 255 (animada).
+- Som (opcional por figurinha):
+  - Arquivo .opus (Opus dentro de container Ogg) ou .m4a (AAC dentro de MP4).
+  - No máximo 256 KB e no máximo 10 segundos de duração.
+  - Nome do arquivo com no máximo 128 caracteres, sem "/" e sem "..".
+  - .opus precisa ser Ogg de verdade: começa com página "OggS" e cabeçalho "OpusHead"; a duração é lida da granule position da última página menos o pre-skip, a 48 kHz.
+  - .m4a precisa ser MP4 de verdade (box "ftyp") e NÃO pode ter edit list (box moov/trak/edts): com edit list o WhatsApp não mede a duração e rejeita o pacote.
+  - Som inválido = pacote inteiro recusado. Valide container e duração reais, não só extensão e tamanho.
+- Para o som tocar ao tocar na figurinha, o aparelho precisa de WhatsApp Android 2.26.48.10 ou mais novo. Em WhatsApp antigo a figurinha importa sem som.
+
+============================================================
+7. TELAS (VISUAL SIMPLES, ESTILO DO EXEMPLO OFICIAL)
+============================================================
+
+- EntryActivity: tela inicial (LAUNCHER), mostra progresso, carrega os pacotes pelo StickerPackLoader (que lê o próprio ContentProvider), valida com StickerPackValidator e abre a lista (se houver mais de um pacote) ou direto os detalhes (se houver um só). Pacote oficial inválido é erro fatal; pacote pessoal inválido é simplesmente ignorado, nunca derruba o app nem o pacote oficial.
+- StickerPackListActivity: lista de pacotes (tray, nome, publisher, prévia de até 5 figurinhas, botão de adicionar), com um botão "Criar figurinha" no topo.
+- StickerPackDetailsActivity: detalhes do pacote (tray 36dp, nome, publisher, tamanho, grade de figurinhas com prévia ampliada ao tocar, indicador de pacote animado), botão verde "Add to WhatsApp" e, logo abaixo, botão vazado verde "Criar figurinha" com ícone vetorial. É a única mudança visual em relação ao exemplo oficial.
+- StickerPackInfoActivity: informações do publisher (site, e-mail, privacidade, licença, tray).
+- EditorActivity: seção 8.
+- StickerApplication: inicializa o Fresco.
+- Tema: AppTheme parent Theme.MaterialComponents.Light, colorPrimary transparente, colorPrimaryDark #BABABA, colorAccent #128C7E. Layouts XML como no exemplo oficial (activity_entry, activity_sticker_pack_list, activity_sticker_pack_details, activity_sticker_pack_info, sticker_packs_list_item, sticker_image_item).
+
+Classes do núcleo (como no exemplo oficial, package renomeado):
+EntryActivity, StickerPackListActivity, StickerPackDetailsActivity,
+StickerPackInfoActivity, AddStickerPackActivity (dispara a intent),
+StickerContentProvider, ContentFileParser (lê contents.json com JsonReader,
+incluindo sound_file), StickerPackLoader (monta URIs e lê via ContentResolver),
+StickerPackValidator, WhitelistCheck, StickerPack, Sticker (com soundFileName
+e hasSound()), adapters/view holders da lista e da grade, BaseActivity,
+BottomFadingRecyclerView, StickerApplication.
+
+============================================================
+8. EDITOR DE FIGURINHAS (CRIAR A PRÓPRIA FIGURINHA DE UM VÍDEO)
+============================================================
+
+Fluxo na tela EditorActivity (visual claro, verde #128C7E, sem emoji como ícone):
+1. Botão "Escolher vídeo": abre o seletor de documentos do Android
+   (Intent.ACTION_OPEN_DOCUMENT, categoria CATEGORY_OPENABLE, type "video/*",
+   FLAG_GRANT_READ_URI_PERMISSION). Sem pedir permissão de armazenamento.
+2. Ao escolher: ler duração e quadros com MediaMetadataRetriever
+   (METADATA_KEY_DURATION, getFrameAtTime). Mostrar o primeiro quadro numa
+   área quadrada de enquadramento: arrastar move, pinça dá zoom
+   (ScaleGestureDetector + Matrix). A matriz final é convertida para o
+   quadrado 512x512 (escala por 512 / largura da view).
+3. Escolher o trecho: faixa de miniaturas do vídeo com duas alças arrastáveis
+   (início/fim), janela padrão de 5 segundos, mínima de 0,5 s e máxima de
+   10 segundos. Ao soltar a alça, atualizar o quadro de prévia para o início
+   do trecho, mantendo o enquadramento.
+4. Caixa "Com som do vídeo" marcada por padrão.
+5. Botão "Gerar figurinha": converte em segundo plano com diálogo de progresso.
+6. Ao terminar: diálogo de sucesso com botões "Criar outra" e
+   "Adicionar ao WhatsApp" (dispara a MESMA intent da seção 2, com o
+   identifier do pacote pessoal e o nome fixo abaixo).
+   Se o usuário pediu som mas o áudio não foi aproveitável, avisar
+   claramente no diálogo: "o som NÃO foi junto" — nunca salvar sem som em silêncio.
+
+Conversão do vídeo (MediaConverter, sem ffmpeg, tudo com APIs do Android):
+- Imagem: extrair quadros do trecho com MediaMetadataRetriever.getFrameAtTime,
+  desenhar cada quadro num Bitmap 512x512 aplicando a matriz de enquadramento,
+  comprimir cada quadro em WebP (Bitmap.CompressFormat.WEBP_LOSSY na API 30+,
+  WEBP nas anteriores) e montar o WebP animado manualmente (cabeçalhos
+  RIFF/VP8X/ANIM/ANMF) — o Android não grava WebP animado sozinho.
+- Tamanho: tentar escada de fps/qualidade descendo até caber em 500 KB
+  (ex.: 12fps/qualidade 60, 10/50, 8/42, 6/36, 5/30, 4/25), contando o
+  overhead dos cabeçalhos RIFF/VP8X/ANIM na estimativa E conferindo o
+  tamanho do arquivo final de verdade. Se não couber, erro pedindo trecho
+  mais curto. Nunca entregar figurinha animada acima de 500 KB.
+- Som do trecho (preferência .opus):
+  a) API 29+: decodificar a faixa de áudio do trecho com MediaExtractor +
+     MediaCodec para PCM, converter para mono 48 kHz (rejeitar amostras fora
+     do trecho, limitar a 10 s), recodificar com MediaCodec "audio/opus"
+     32 kbps mono e gravar com MediaMuxer MUXER_OUTPUT_OGG -> arquivo .opus.
+  b) Aparelhos antigos ou se o .opus falhar: copiar a faixa AAC
+     ("audio/mp4a-latm") do trecho com MediaExtractor + MediaMuxer
+     MUXER_OUTPUT_MPEG_4, rebobinando os timestamps para começar em zero
+     -> arquivo .m4a.
+  c) Só aceitar o som se ele passar na validação real da seção 6
+     (container Ogg/Opus e duração <= 10 s, ou MP4 sem edit list,
+     tamanho <= 256 KB). Som inválido é descartado e o usuário é avisado;
+     figurinha sem som é melhor que pacote recusado.
+
+Pacote pessoal do usuário (PackStore):
+- Nome FIXO de todo pacote pessoal, sem o usuário criar nome:
+  "Gabriel Santos Oficial | Figurinhas com Som. @gabriel_santosooficial"
+  Publisher fixo: "Gabriel Santos Oficial".
+- Identifier do pacote pessoal animado: "gabriel_oficial_animado"
+  (se encher com 30 figurinhas, o próximo é "gabriel_oficial_animado_2", etc.,
+  sempre com o mesmo nome fixo).
+- Arquivos em filesDir/userpacks/{identifier}/: pack.json (mesmo formato de
+  um item de sticker_packs do contents.json, com sound_file por figurinha),
+  tray.png e os arquivos .webp/.opus/.m4a das figurinhas.
+- Para UMA figurinha criada já poder subir (mínimo de 3 por pacote), o pacote
+  pessoal nasce semeado com as 6 figurinhas oficiais copiadas dos assets
+  (arquivos com prefixo "oficial_", tray oficial copiado). A figurinha do
+  usuário entra como a sétima.
+- Cada figurinha nova: copiar o .webp (e o som, se houver) para a pasta do
+  pacote com nome único (ex.: "fig_<timestamp>.webp" e "fig_<timestamp>.opus"),
+  acrescentar no pack.json com 1 emoji e accessibility_text, e INCREMENTAR
+  image_data_version a cada alteração.
+- Antes de expor ao WhatsApp, validação rígida do pacote pessoal inteiro
+  (contagem 3-30, tray PNG 96x96 <= 50 KB, cada WebP 512x512 dentro do
+  limite, animado/estático batendo com animated_sticker_pack, emojis 1-3,
+  som com container e duração reais válidos). Pacote fora da regra NÃO é
+  exposto ao WhatsApp e nunca prejudica o pacote oficial. Se a figurinha
+  recém-gerada deixar o pacote inválido, desfazer essa figurinha e tentar
+  de novo sem som; se ainda assim ficar inválido, mostrar erro.
+- O provider serve oficial (assets) + pessoal válido (filesDir) nas mesmas
+  rotas da seção 4. É assim que a figurinha criada sobe: pelo mesmo
+  ContentProvider + intent, nunca compartilhando o .webp solto.
+
+============================================================
+9. O QUE NÃO FAZER (ERROS QUE FAZEM NÃO FUNCIONAR)
+============================================================
+
+- NÃO compartilhar/enviar o arquivo .webp solto para o WhatsApp (Intent.ACTION_SEND etc.): isso manda uma imagem, não importa figurinha.
+- NÃO usar API não-oficial, biblioteca de terceiros de "sticker maker" que promete importar sem ContentProvider, nem copiar arquivos para pastas do WhatsApp.
+- NÃO embutir o som dentro do WebP nem inventar formato próprio: som é arquivo .opus/.m4a separado, ligado pelo sound_file e pela coluna sticker_sound_file_name.
+- NÃO comprimir webp/opus/m4a dentro do APK (falta do noCompress quebra o openFd).
+- NÃO mudar as strings do contrato: action da intent, extras sticker_pack_id/sticker_pack_authority/sticker_pack_name, rotas metadata/stickers/stickers_asset e nomes das colunas do cursor.
+- NÃO deixar o usuário criar nome de pacote: nome pessoal é o fixo da seção 8.
+- NÃO expor pacote com menos de 3 ou mais de 30 figurinhas, figurinha fora de 512x512, animada acima de 500 KB, som acima de 256 KB/10 s ou .m4a com edit list: o WhatsApp recusa o pacote inteiro.
+- NÃO esquecer de incrementar image_data_version ao mudar qualquer arquivo do pacote.
+- NÃO pedir permissão de armazenamento para escolher o vídeo: use ACTION_OPEN_DOCUMENT.
+- NÃO criar tela de administrador, login, catálogo ou menus extras.
+
+============================================================
+10. ENTREGA E CONFERÊNCIA
+============================================================
+
+Entregue:
+1. Estrutura completa do projeto (build.gradle da raiz e do app, settings.gradle, gradle.properties, AndroidManifest.xml, layouts, drawables vetoriais, strings, contents.json de exemplo e todas as classes Java).
+2. O código completo de cada arquivo, sem trechos omitidos nem "resto igual ao exemplo".
+3. No final, uma lista de conferência confirmando item a item: package, authority, identifier gso1, intent e extras exatos, rotas e colunas do provider, noCompress, contents.json com sound_file, limites validados, editor vídeo->figurinha com som, pacote pessoal semeado com nome fixo, botão "Criar figurinha" e visual claro verde #128C7E sem emoji como ícone.
+4. Instruções curtas de compilação e teste: compilar assembleDebug, instalar no aparelho, abrir o app, tocar em "Add to WhatsApp", confirmar no WhatsApp, tocar numa figurinha e ouvir o som; depois criar uma figurinha de um vídeo pelo editor e adicionar ao WhatsApp. Se der erro ao salvar, ler o validation_error em build DEBUG e corrigir o item apontado.

@@ -1,0 +1,189 @@
+RESPOSTA À REVISÃO EXTERNA — GSO FIGURINHAS NATIVO (Java)
+Baseada nos arquivos reais do projeto que roda no aparelho do Gabriel
+(v6 comprovada abrindo; v10 atual). Sem trocar Java, sem remover som.
+
+============================================================
+1) O QUE FALTA PARA REPRODUZIR O APK (v6 e atual)
+============================================================
+O esqueleto descrito (AGP 8.5.2, SDK 30, minSdk 15, targetSdk 30,
+Java 8, applicationId/authority, intent/extras, noCompress
+webp/opus/m4a) está certo, mas sozinho não é APK funcional. Falta,
+nesta ordem:
+
+a) Núcleo oficial WhatsApp/stickers (licença BSD preservada):
+   StickerContentProvider, ContentFileParser, Sticker, StickerPack,
+   StickerPackLoader, StickerPackValidator, WhitelistCheck,
+   AddStickerPackActivity, EntryActivity, telas de lista/detalhes.
+b) Assets reais: contents.json NÃO vazio + pasta gso1/ com os seis
+   pares sem recompressão (01_coringa, 02_acordar, 03_acordar2,
+   04_cebola, 05_bocejo, 06_soluco; .webp + .opus de cada um) e
+   tray.png 96x96. contents.json vazio = nenhum pacote para importar.
+c) Bibliotecas do exemplo oficial (AppCompat, Material, Fresco e
+   animated-webp). Atenção provada na prática: se as classes R das
+   bibliotecas faltarem no dex, o app fecha na abertura (foi o crash
+   da nossa v7: 1.195 classes ausentes vs. v6). Build manual precisa
+   incluir R.jar completo + dex das bibliotecas.
+d) Editor: ACTION_OPEN_DOCUMENT, crop/zoom, recorte 0,5–10 s,
+   WebP animado manual e áudio sincronizado (itens 4 e 5 abaixo).
+e) Pacote pessoal persistido em filesDir/userpacks/<identifier>/
+   com pack.json próprio, semeado com as seis oficiais, nome fixo
+   "Gabriel Santos Oficial | Figurinhas com Som. @gabriel_santosooficial",
+   avoid_cache=true e image_data_version sempre crescente (epoch em
+   segundos). Versão pequena que reseta faz o WhatsApp ignorar o
+   conteúdo novo em cache — bug real que tivemos na v6.
+f) Assinatura estável: mesma chave em todas as versões, senão não
+   instala por cima e o usuário perde os pacotes pessoais.
+
+Identifier: CONFIRMADO gabriel_oficial_animado para o pacote pessoal
+animado (e gabriel_oficial_parado para o estático; sufixo _2, _3...
+quando um pacote enche com 30). O pacote oficial dos assets é gso1.
+
+============================================================
+2) PROVIDER / COLUNAS / ROTAS (conferidos no código atual)
+============================================================
+Authority: com.gabrielsantosooficial.figurinhas.stickercontentprovider
+(exported=true, readPermission="com.whatsapp.sticker.READ" no
+manifesto, como no exemplo oficial).
+
+Rotas (UriMatcher):
+- metadata                          -> todos os pacotes
+- metadata/{identifier}             -> um pacote
+- stickers/{identifier}             -> figurinhas do pacote
+- stickers_asset/{identifier}/{arquivo} -> bytes (webp, opus/m4a, tray)
+  com allowlist: só tray_image_file, image_file e sound_file que
+  constam no pacote; ".." e "/" no nome são recusados.
+
+Colunas de metadata (nesta ordem):
+sticker_pack_identifier, sticker_pack_name, sticker_pack_publisher,
+sticker_pack_icon, android_play_store_link, ios_app_download_link,
+sticker_pack_publisher_email, sticker_pack_publisher_website,
+privacy_policy_website, license_agreement_website,
+image_data_version, whatsapp_will_not_cache_stickers (0/1),
+animated_sticker_pack (0/1).
+
+Colunas de stickers/{identifier}:
+sticker_file_name, sticker_emoji (separados por vírgula, 1–3),
+sticker_accessibility_text, sticker_sound_file_name
+(null/vazio = sem som; o som é lido pela MESMA rota stickers_asset).
+
+Intent de importação:
+action = com.whatsapp.intent.action.ENABLE_STICKER_PACK
+extras: sticker_pack_id, sticker_pack_authority, sticker_pack_name.
+Resultado cancelado pode trazer extra "validation_error" (string).
+Se o pacote já está no WhatsApp, relançar a intent atualiza o pacote;
+mostrar só um aviso faz o conteúdo novo nunca subir (bug nosso v6).
+
+contents.json / pack.json: campo sound_file ao lado de image_file,
+ex.: {"image_file":"01_coringa.webp","emojis":[...],
+"accessibility_text":"...","sound_file":"01_coringa.opus"}.
+
+============================================================
+3) MUX MANUAL RIFF/VP8X/ANIM/ANMF — VALIDAÇÃO
+============================================================
+Estrutura que o WhatsApp aceita (igual às seis oficiais):
+- RIFF + tamanho (arquivo-8) + "WEBP"
+- VP8X (10 bytes): flags 0x12 (animação 0x02 + alfa 0x10),
+  3 bytes reservados zero, canvas (largura-1, altura-1) em uint24 LE
+  => 511,511 para 512x512.
+- ANIM (6 bytes): fundo BGRA + loop count uint16 LE (0 = infinito).
+  Usamos fundo branco opaco FF FF FF FF, como nas oficiais.
+- ANMF por quadro: x/2, y/2, largura-1, altura-1, duração ms
+  (uint24 LE, mínimo 8), flags 2 (sem blend: quadro cheio substitui),
+  seguido dos subchunks do quadro: ALPH (se houver) + "VP8 " ou VP8L,
+  cada um com cabeçalho e padding par.
+- Cada chunk com tamanho par (padding zero quando ímpar).
+
+Erro real que cometemos e o WhatsApp recusou: copiar só o chunk
+"VP8 " do quadro e descartar o ALPH, com flags 0x02. A especificação
+exige fundo transparente; foto estática subia (alfa do arquivo
+inteiro), vídeo animado não. Correção: preservar ALPH+VP8/VP8L na
+ordem original, flags 0x12 e margem transparente real nos quadros.
+Validação antes de expor: canvas 512x512, alfa presente, >=2 quadros,
+duração total <=10 s, cada quadro >=8 ms, arquivo <=500 KB
+(estático <=100 KB), pacote todo animado ou todo estático (mistura
+é recusada), 3–30 figurinhas, tray 96x96 <=50 KB.
+
+============================================================
+4) TIMESTAMPS OPUS/OGG E M4A SEM EDIT LIST
+============================================================
+Opus (.opus = Ogg Opus), formato dos oficiais (ffmpeg) que o
+WhatsApp aceita, conferido byte a byte:
+- Página 0 (BOS): pacote OpusHead 19 bytes: "OpusHead", versão 1,
+  canais 1–2, pre-skip uint16 LE (312 nos oficiais), taxa de entrada
+  48000, ganho 0, mapeamento 0. Granule 0.
+- Página 1: pacote OpusTags. Granule 0.
+- Páginas de áudio: granule = amostras ACUMULADAS dos pacotes
+  completados (o pre-skip já está dentro dos primeiros pacotes).
+  Ex. oficial de 5 s: granules 48000, 96000, ..., 240000 e página
+  final 240312. Duração = (granule final - pre-skip)/48000 = 5,000 s.
+  Granule intermediário somando pre-skip de novo (48312 na primeira
+  página de áudio) é o tipo de erro que gera "sticker sound rejected".
+- Sequência de páginas contínua, mesmo serial, CRC Ogg correto
+  (polinômio 0x04c11db7), EOS na última página, sem lixo no fim.
+- Cada pacote Opus válido pela estrutura TOC (config/código/contagem
+  de quadros), soma de amostras batendo com os granules.
+- Limites: arquivo <=256 KB, duração <=10 s e não muito além da
+  animação (oficiais: som 5,006 s para animação 4,999 s, aceito;
+  usamos tolerância de 500 ms e geramos som na duração exata).
+
+Nossa solução v10: NÃO usar MediaMuxer OGG (timestamps variam por
+aparelho). MediaCodec só codifica; coletamos os pacotes e montamos o
+Ogg na mão (OggOpusMuxer), alimentando silêncio extra no fim para o
+granule final truncar o padding igual ao ffmpeg. Pre-skip lido do
+csd-0 do codificador.
+
+M4A (AAC em MP4): edit list (moov/trak/edts) = recusa do WhatsApp.
+ffmpeg e MediaMuxer geram edts com facilidade (confirmado em
+simulação: M4A do ffmpeg recusado pela nossa validação). Solução:
+mux manual sem edts — ftyp "M4A ", moov (mvhd, trak/tkhd,
+mdia/mdhd/hdlr, minf/smhd/dinf/stbl com stsd mp4a+esds, stts, stsc,
+stsz, stco apontando para dentro do mdat) e mdat; mdhd/stts com a
+duração exata. Reparo de M4A existente: remover caixas edts
+ajustando tamanhos dos ancestrais e offsets stco se o moov vier
+antes do mdat.
+
+============================================================
+5) validation_error: MOTIVOS POSSÍVEIS E TESTES QUE DETECTAM
+============================================================
+- "sticker sound rejected": qualquer sound_file do pacote inválido
+  (mesmo de figurinha antiga, mesmo se a nova não tem som): granule/
+  CRC/sequência Ogg errados, OpusHead/OpusTags ausentes ou inválidos,
+  pacote Opus malformado, duração >10 s ou muito além da animação,
+  arquivo >256 KB, M4A com edit list, mp4a/esds/stts/stsz/stco
+  inconsistentes, som que o provider não serve (allowlist/rota).
+  Teste: validador rígido do arquivo inteiro antes de expor o pacote
+  (páginas, CRC, TOC, granules; caixas MP4, edts, offsets) +
+  saneamento do pacote existente com reparo ou quarentena do som.
+- Pacote não atualiza / figurinha nova não sobe: image_data_version
+  que reseta ou avoid_cache=false com cache antigo no WhatsApp.
+  Teste: versão epoch crescente + avoid_cache=true + relançar intent.
+- Animada recusada: sem alfa (flags 0x02, ALPH descartado), canvas
+  != 512x512, quadro <8 ms, total >10 s, arquivo >500 KB, mistura
+  estática+animada no mesmo pacote, pacote animado com figurinha de
+  1 quadro. Teste: parse dos chunks VP8X/ANIM/ANMF antes de expor.
+- Estática recusada: >100 KB, !=512x512, animada em pacote estático.
+- Contagem fora de 3–30; tray !=96x96 ou >50 KB; emojis 0 ou >3;
+  accessibility_text acima do limite (125 estática / 255 animada);
+  identifier/nome/publisher >128 caracteres ou com caracteres
+  inválidos; URLs de loja fora do domínio esperado.
+- Provider: authority que não começa com o package, rota/coluna com
+  nome trocado, arquivo fora da allowlist, assets comprimidos no APK
+  (sem noCompress o openFd falha). Teste: aapt/apksigner, conferir
+  compressão zero de webp/opus/m4a e classes R de biblioteca no dex.
+
+Regra de ouro adotada na v10: nenhum pacote é exposto ao WhatsApp
+com som duvidoso. Antes de adicionar, cada figurinha+som do pacote
+inteiro passa pela validação rígida; som inválido é reparado ou
+quarentenado (figurinha fica sem som) e o usuário vê o motivo em
+cartão próprio, em pt-BR, junto do validation_error traduzido.
+
+============================================================
+6) NOTAS FINAIS
+============================================================
+- Java continua; nada de Kotlin/Flutter; suporte a som mantido.
+- Som não vai embutido no WebP: é arquivo .opus/.m4a ligado pelo
+  sound_file e servido pela rota stickers_asset. Para quem recebe,
+  toca na própria figurinha.
+- Teste em aparelho real continua indispensável: guardar o
+  validation_error, comprovar reprodução do som na figurinha e
+  conferir que figurinha criada aparece na lista e sobe ao WhatsApp.
