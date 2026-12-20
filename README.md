@@ -8,7 +8,7 @@ Aplicativo Android de **Gabriel Santos Oficial** para criar pacotes de figurinha
 - Ajuste proporcional para 512 × 512, fundo transparente e exportação WebP.
 - Tentativa progressiva de compressão para respeitar o limite de 100 KB por figurinha estática.
 - Ícone de bandeja gerado em 96 × 96.
-- Importação de áudio OPUS/Ogg ou M4A/MP4 para a figurinha adicionada mais recentemente.
+- Seleção de qualquer figurinha da lista para associar um áudio OPUS/Ogg ou M4A/MP4.
 - Validação de duração (até 10 s) e tamanho (até 256 KB) do arquivo de áudio.
 - ContentProvider Android com a coluna `sticker_sound_file_name` e entrega dos arquivos pela rota `stickers_asset`.
 - Botão de solicitação de inclusão do pacote no WhatsApp.
@@ -23,10 +23,10 @@ Aplicativo Android de **Gabriel Santos Oficial** para criar pacotes de figurinha
 - O pacote pode misturar figurinhas com e sem som. Não pode misturar figurinhas estáticas e animadas no mesmo pacote.
 
 ## Limitações ainda abertas
-- A importação de áudio usa o tipo MIME do arquivo e verifica duração/tamanho, mas ainda precisa validar o codec real e normalizar/transcodificar áudio arbitrário (MP3/WAV) para OPUS compatível.
-- O áudio é associado à figurinha adicionada mais recentemente; falta seletor para associar/alterar som em qualquer figurinha.
+- A importação verifica tamanho, duração e o codec de áudio reconhecido pelo Android (Opus em Ogg ou AAC em MP4). Ainda não converte áudio arbitrário (MP3/WAV) automaticamente.
+- Ainda falta conversão automática de MP3/WAV, editor visual completo, ordenação e gerenciamento de múltiplos pacotes.
 - Falta editor visual com recorte manual, texto, contorno e remoção de fundo.
-- Falta exclusão/ordenação de figurinhas e gerenciamento de múltiplos pacotes.
+- Exclusão individual de figurinhas já disponível; ordenação e gerenciamento de múltiplos pacotes ainda não implementados.
 - Falta teste de ponta a ponta em aparelho real com WhatsApp compatível. Não considerar o áudio validado até esse teste.
 - A primeira versão gera apenas pacotes estáticos.
 
@@ -58,4 +58,4 @@ Build #5: compilação `assembleDebug` concluída com sucesso. Artefato `GSO-Fig
 5. Depois teste sons curtos que você tenha direito de usar, em Ogg Opus `.opus` ou AAC/MP4 `.m4a`, até 10 segundos e 256 KB (preferência: até 100 KB).
 6. Não use WhatsApp Business como único teste inicial: há relatos recentes de rejeição de pacotes com som no Business mesmo quando o Messenger regular aceita. O comportamento pode variar conforme a versão/rollout.
 
-**Atenção:** o WhatsApp rejeita o pacote inteiro se qualquer som estiver malformado, com codec/container incorreto ou fora dos limites. A versão atual verifica extensão/MIME, tamanho e duração, mas ainda não inspeciona integralmente o codec/container. Portanto, a importação sonora permanece experimental até os testes e a validação de mídia serem concluídos.
+**Atenção:** o WhatsApp rejeita o pacote inteiro se qualquer som estiver malformado, com codec/container incorreto ou fora dos limites. A versão atual verifica tamanho, duração e o codec identificado pelo Android, mas a validação final ainda depende de teste real no WhatsApp. Portanto, a importação sonora permanece experimental até os testes e a validação de mídia serem concluídos.
