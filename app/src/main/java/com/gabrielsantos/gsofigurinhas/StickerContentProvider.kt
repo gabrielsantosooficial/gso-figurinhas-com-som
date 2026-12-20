@@ -2,6 +2,7 @@ package com.gabrielsantos.gsofigurinhas
 
 import android.content.ContentProvider
 import android.content.ContentValues
+import android.content.res.AssetFileDescriptor
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
@@ -21,42 +22,45 @@ class StickerContentProvider : ContentProvider() {
  }
  override fun onCreate() = true
  private fun dir() = File(requireNotNull(context).filesDir,"packs/$PACK_ID")
- private fun images() = dir().listFiles()?.filter { it.extension == "webp" }?.sortedBy { it.name } ?: emptyList()
+ private fun images() = dir().listFiles()?.filter { it.extension=="webp" && it.name!="tray.webp" }?.sortedBy { it.name } ?: emptyList()
+ private fun version():String = (dir().listFiles()?.maxOfOrNull { it.lastModified() } ?: 1L).toString()
  override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor {
   val p=uri.pathSegments
-  if (p.firstOrNull()==META) {
+  if(p.firstOrNull()==META) {
    val cols=projection?.map { it }?.toTypedArray() ?: META_COLUMNS
    val c=MatrixCursor(cols)
-   if (p.size==1 || p.getOrNull(1)==PACK_ID) {
-    val vals=mapOf("sticker_pack_identifier" to PACK_ID,"sticker_pack_name" to "Gabriel Santos Oficial","sticker_pack_publisher" to "Gabriel Santos Oficial","sticker_pack_icon" to (images().firstOrNull()?.name ?: ""),"android_play_store_link" to "https://play.google.com/store/apps/details?id=com.gabrielsantos.gsofigurinhas","ios_app_download_link" to "","image_data_version" to "1","avoid_cache" to 0,"animated_sticker_pack" to 0)
+   if(p.size==1 || p.getOrNull(1)==PACK_ID) {
+    val vals=mapOf("sticker_pack_identifier" to PACK_ID,"sticker_pack_name" to "Gabriel Santos Oficial","sticker_pack_publisher" to "Gabriel Santos Oficial","sticker_pack_icon" to "tray.webp","android_play_store_link" to "https://play.google.com/store/apps/details?id=com.gabrielsantos.gsofigurinhas","ios_app_download_link" to "","image_data_version" to version(),"avoid_cache" to 0,"animated_sticker_pack" to 0)
     c.addRow(cols.map { vals[it] }.toTypedArray())
    }
    return c
   }
-  if (p.firstOrNull()==STICKERS && p.getOrNull(1)==PACK_ID) {
+  if(p.firstOrNull()==STICKERS && p.getOrNull(1)==PACK_ID) {
    val cols=projection?.map { it }?.toTypedArray() ?: STICKER_COLUMNS
    val c=MatrixCursor(cols)
    images().forEach { img ->
     val sound=File(dir(),img.nameWithoutExtension+".opus").takeIf { it.exists() } ?: File(dir(),img.nameWithoutExtension+".m4a").takeIf { it.exists() }
-    val vals=mapOf("sticker_file_name" to img.name,"sticker_emoji" to "😀","sticker_accessibility_text" to "Figurinha GSO",SOUND to sound?.name)
+    val vals=mapOf("sticker_file_name" to img.name,"sticker_emoji" to "😀","sticker_accessibility_text" to "Figurinha de Gabriel Santos Oficial",SOUND to sound?.name)
     c.addRow(cols.map { vals[it] }.toTypedArray())
    }
    return c
   }
   return MatrixCursor(projection ?: emptyArray())
  }
- override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+ override fun openFile(uri:Uri,mode:String):ParcelFileDescriptor {
   val p=uri.pathSegments
-  if (p.size>=3 && p[0]==ASSET && p[1]==PACK_ID) {
+  if(p.size>=3 && p[0]==ASSET && p[1]==PACK_ID) {
    val root=dir().canonicalFile
    val f=File(root,p.drop(2).joinToString("/")).canonicalFile
-   if (f.parentFile!=root || !f.exists()) throw FileNotFoundException(uri.toString())
+   if(f.parentFile!=root || !f.exists()) throw FileNotFoundException(uri.toString())
    return ParcelFileDescriptor.open(f,ParcelFileDescriptor.MODE_READ_ONLY)
   }
   throw FileNotFoundException(uri.toString())
  }
- override fun getType(uri: Uri)=when(uri.pathSegments.firstOrNull()){META,STICKERS->"vnd.android.cursor.dir/vnd.gso.sticker";ASSET->"image/webp";else->null}
- override fun insert(uri: Uri, values: ContentValues?)=null
- override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?)=0
- override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?)=0
+ override fun openAssetFile(uri:Uri,mode:String):AssetFileDescriptor =
+  AssetFileDescriptor(openFile(uri,mode),0,AssetFileDescriptor.UNKNOWN_LENGTH)
+ override fun getType(uri:Uri)=when(uri.pathSegments.firstOrNull()){META,STICKERS->"vnd.android.cursor.dir/vnd.gso.sticker";ASSET->if(uri.lastPathSegment?.endsWith(".opus")==true)"audio/ogg" else if(uri.lastPathSegment?.endsWith(".m4a")==true)"audio/mp4" else "image/webp";else->null}
+ override fun insert(uri:Uri,values:ContentValues?)=null
+ override fun delete(uri:Uri,selection:String?,selectionArgs:Array<out String>?)=0
+ override fun update(uri:Uri,values:ContentValues?,selection:String?,selectionArgs:Array<out String>?)=0
 }
