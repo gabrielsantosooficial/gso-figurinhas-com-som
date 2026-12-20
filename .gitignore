@@ -1,0 +1,28 @@
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Assinatura e segredos — NUNCA commitar
+*.keystore
+*.jks
+keystore.properties
+*.idsig
+
+# IDE
+.idea/
+*.iml
+.project
+.classpath
+.settings/
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# APK gerado localmente (o oficial sai pelo Actions/Releases)
+*.apk
+*.aab

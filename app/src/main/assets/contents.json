@@ -1,0 +1,81 @@
+{
+  "android_play_store_link": "",
+  "ios_app_store_link": "",
+  "sticker_packs": [
+    {
+      "identifier": "gso1",
+      "name": "Gabriel Santos Oficial",
+      "publisher": "Gabriel Santos Oficial",
+      "tray_image_file": "tray.png",
+      "image_data_version": "1",
+      "avoid_cache": false,
+      "publisher_email": "",
+      "publisher_website": "https://gabrielsantosooficial.blogspot.com",
+      "privacy_policy_website": "",
+      "license_agreement_website": "",
+      "animated_sticker_pack": true,
+      "stickers": [
+        {
+          "image_file": "01_coringa.webp",
+          "emojis": [
+            "🃏",
+            "😂",
+            "🔊"
+          ],
+          "accessibility_text": "Coringa rindo, figurinha animada com som.",
+          "sound_file": "01_coringa.opus"
+        },
+        {
+          "image_file": "02_acordar.webp",
+          "emojis": [
+            "🌅",
+            "❤️",
+            "😴"
+          ],
+          "accessibility_text": "Eu quero acordar do seu lado.",
+          "sound_file": "02_acordar.opus"
+        },
+        {
+          "image_file": "03_acordar2.webp",
+          "emojis": [
+            "💕",
+            "🌞",
+            "🔊"
+          ],
+          "accessibility_text": "Eu quero acordar do seu lado, versão figurinha.",
+          "sound_file": "03_acordar2.opus"
+        },
+        {
+          "image_file": "04_cebola.webp",
+          "emojis": [
+            "🧅",
+            "😭",
+            "🤔"
+          ],
+          "accessibility_text": "Curiosidade: por que a cebola faz chorar.",
+          "sound_file": "04_cebola.opus"
+        },
+        {
+          "image_file": "05_bocejo.webp",
+          "emojis": [
+            "🥱",
+            "😴",
+            "🤔"
+          ],
+          "accessibility_text": "Curiosidade: por que bocejamos.",
+          "sound_file": "05_bocejo.opus"
+        },
+        {
+          "image_file": "06_soluco.webp",
+          "emojis": [
+            "😮",
+            "🤔",
+            "🔊"
+          ],
+          "accessibility_text": "Curiosidade: por que temos soluço.",
+          "sound_file": "06_soluco.opus"
+        }
+      ]
+    }
+  ]
+}
