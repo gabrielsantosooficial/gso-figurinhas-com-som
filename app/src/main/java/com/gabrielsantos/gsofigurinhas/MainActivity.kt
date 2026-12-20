@@ -10,6 +10,7 @@ import android.media.MediaMetadataRetriever
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.os.Bundle
+import android.os.Build
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -44,7 +45,7 @@ class MainActivity:ComponentActivity() {
  private fun saveWebp(bitmap:Bitmap,file:File,maxBytes:Int):Boolean {
   var quality=90
   do {
-   FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.WEBP_LOSSY,quality,it) }
+   FileOutputStream(file).use { bitmap.compress(if(Build.VERSION.SDK_INT>=30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP,quality,it) }
    if(file.length()<=maxBytes) return true
    quality-=8
   } while(quality>=34)
