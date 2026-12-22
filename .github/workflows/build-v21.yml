@@ -1,4 +1,5 @@
 name: Build GSO Figurinhas v21 - premium
+# Disparado automaticamente após cada atualização da branch v21.
 on:
   push:
     branches: [ v21-gso-premium-redesign ]
