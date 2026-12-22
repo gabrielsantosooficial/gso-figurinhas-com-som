@@ -2,7 +2,6 @@ package com.gabrielsantosooficial.figurinhas;
 
 import android.content.Context;
 
-import com.onesignal.Continue;
 import com.onesignal.OneSignal;
 
 /**
@@ -22,10 +21,16 @@ public final class OneSignalManager {
     }
 
     public static void requestPermission() {
-        OneSignal.getNotifications().requestPermission(false, Continue.none());
+        // optIn também sincroniza a inscrição OneSignal quando a permissão
+        // Android já foi concedida manualmente nas Configurações.
+        OneSignal.getUser().getPushSubscription().optIn();
     }
 
     public static boolean hasPermission() {
         return OneSignal.getNotifications().getPermission();
+    }
+
+    public static boolean isSubscribed() {
+        return OneSignal.getUser().getPushSubscription().getOptedIn();
     }
 }
