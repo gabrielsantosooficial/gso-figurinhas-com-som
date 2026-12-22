@@ -1,6 +1,7 @@
 package com.gabrielsantos.gsofigurinhas
 
 import android.content.Intent
+import android.net.Uri
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -117,6 +119,13 @@ class MainActivity:ComponentActivity() {
       Text("GABRIEL SANTOS OFICIAL",color=Gold,style=MaterialTheme.typography.labelLarge)
       Text("GSO FIGURINHAS",color=Color.White,style=MaterialTheme.typography.headlineLarge)
       Text("Figurinhas com Som",color=Color.LightGray)
+      Spacer(Modifier.height(10.dp))
+      OutlinedButton(onClick={
+       try { startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://gso-figurinhas-staging-git-main-gabriel-santosofcs-projects.vercel.app/media-studio.html"))) }
+       catch(e:Exception) { Toast.makeText(this@MainActivity,"Não foi possível abrir o GSO Media Studio.",Toast.LENGTH_LONG).show() }
+      },modifier=Modifier.fillMaxWidth()){
+       Icon(Icons.Default.VideoLibrary,null);Spacer(Modifier.width(8.dp));Text("Abrir GSO Media Studio")
+      }
      }
      item {
       Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(22.dp)) {
