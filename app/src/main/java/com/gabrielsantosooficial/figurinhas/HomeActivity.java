@@ -78,6 +78,12 @@ public class HomeActivity extends AddStickerPackActivity {
         root.addView(bottomBar);
         setContentView(root);
         render();
+        // Sincronização Telegram: primeira carga ao abrir e verificações periódicas em segundo plano.
+        try {
+            TelegramSyncWorker.schedule(this);
+            TelegramCatalog.syncAsync(this, null);
+        } catch (Throwable ignored) {
+        }
         // Atualização: checa em segundo plano, sem travar a abertura.
         try {
             UpdateManager.checkIfDue(this, (info, error) -> {
@@ -344,6 +350,22 @@ public class HomeActivity extends AddStickerPackActivity {
                 startActivity(new Intent(this, EditorActivity.class)));
         hero.addView(create);
         content.addView(hero);
+
+        LinearLayout telegramCard = Ui.card(this);
+        telegramCard.setLayoutParams(Ui.matchWrap(this, 14));
+        telegramCard.addView(Ui.text(this, "Novidades do Telegram", 18, Ui.INK, true));
+        TextView telegramBody = Ui.text(this,
+                "As fotos e os vídeos enviados ao @GSOFigurinhasBot chegam aqui automaticamente.",
+                14, Ui.MUTED, false);
+        telegramBody.setPadding(0, Ui.dp(this, 5), 0, Ui.dp(this, 10));
+        telegramCard.addView(telegramBody);
+        Button telegramOpen = Ui.primary(this, "Abrir catálogo do Telegram");
+        telegramOpen.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_download, 0, 0, 0);
+        telegramOpen.setCompoundDrawablePadding(Ui.dp(this, 8));
+        telegramOpen.setOnClickListener(v ->
+                startActivity(new Intent(this, TelegramMediaActivity.class)));
+        telegramCard.addView(telegramOpen);
+        content.addView(telegramCard);
 
         List<PackStore.PackRef> packs = PackStore.allPacks(this);
         List<PackStore.PackRef> personal = new ArrayList<>();
