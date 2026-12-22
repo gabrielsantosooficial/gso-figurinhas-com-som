@@ -1,4 +1,5 @@
 name: Build GSO Figurinhas v20 - pacote independente
+# Geração isolada para manter v19 instalado lado a lado.
 on:
   push:
     branches: [ v20-native-push-settings ]
