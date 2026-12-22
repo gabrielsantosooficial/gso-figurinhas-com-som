@@ -8,6 +8,7 @@ cd "$(dirname "$0")/.."
 count=0
 while IFS= read -r -d '' f; do
   base64 -d "$f" > "${f%.b64}"
+  rm "$f"
   count=$((count+1))
 done < <(find . -name '*.b64' -print0)
 echo "Binarios restaurados: $count"
