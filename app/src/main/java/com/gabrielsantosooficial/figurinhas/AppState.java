@@ -1,6 +1,7 @@
 package com.gabrielsantosooficial.figurinhas;
 
 import android.app.AlarmManager;
+import android.graphics.BitmapFactory;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -190,7 +191,7 @@ final class AppState {
                 == PackageManager.PERMISSION_GRANTED;
     }
 
-    static final String NOTIF_CHANNEL_V10 = "gabriel_oficial_avisos_v10";
+    static final String NOTIF_CHANNEL_V10 = OneSignalManager.CHANNEL_ID;
 
     private static void ensureChannel(Context c) {
         if (Build.VERSION.SDK_INT >= 26) {
@@ -272,6 +273,7 @@ final class AppState {
                 .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(new Notification.BigTextStyle().bigText(body))
+                .setLargeIcon(BitmapFactory.decodeResource(c.getResources(), R.drawable.foto_gabriel))
                 .setContentIntent(pi)
                 .setAutoCancel(true)
                 .build();
