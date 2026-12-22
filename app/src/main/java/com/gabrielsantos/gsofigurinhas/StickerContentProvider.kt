@@ -24,13 +24,14 @@ class StickerContentProvider : ContentProvider() {
  private fun dir() = File(requireNotNull(context).filesDir,"packs/$PACK_ID")
  private fun images() = dir().listFiles()?.filter { it.extension=="webp" && it.name!="tray.webp" }?.sortedBy { it.name } ?: emptyList()
  private fun version():String = (dir().listFiles()?.maxOfOrNull { it.lastModified() } ?: 1L).toString()
+ private fun isAnimated(file:File):Boolean = try { val bytes=file.readBytes().toString(Charsets.ISO_8859_1); bytes.contains("ANIM") && bytes.contains("ANMF") } catch (_:Exception) { false }
  override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor {
   val p=uri.pathSegments
   if(p.firstOrNull()==META) {
    val cols=projection?.map { it }?.toTypedArray() ?: META_COLUMNS
    val c=MatrixCursor(cols)
    if(p.size==1 || p.getOrNull(1)==PACK_ID) {
-    val vals=mapOf("sticker_pack_identifier" to PACK_ID,"sticker_pack_name" to "Gabriel Santos Oficial","sticker_pack_publisher" to "Gabriel Santos Oficial","sticker_pack_icon" to "tray.webp","android_play_store_link" to "https://play.google.com/store/apps/details?id=com.gabrielsantos.gsofigurinhas","ios_app_download_link" to "","image_data_version" to version(),"avoid_cache" to 0,"animated_sticker_pack" to 0)
+    val vals=mapOf("sticker_pack_identifier" to PACK_ID,"sticker_pack_name" to "Gabriel Santos Oficial","sticker_pack_publisher" to "Gabriel Santos Oficial","sticker_pack_icon" to "tray.webp","android_play_store_link" to "https://play.google.com/store/apps/details?id=com.gabrielsantos.gsofigurinhas","ios_app_download_link" to "","image_data_version" to version(),"avoid_cache" to 0,"animated_sticker_pack" to if(images().any { isAnimated(it) }) 1 else 0)
     c.addRow(cols.map { vals[it] }.toTypedArray())
    }
    return c
