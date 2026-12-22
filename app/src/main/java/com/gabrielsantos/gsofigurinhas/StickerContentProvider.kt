@@ -55,7 +55,7 @@ class StickerContentProvider : ContentProvider() {
  }
  override fun openFile(uri:Uri,mode:String):ParcelFileDescriptor {
   val p=uri.pathSegments
-  if(p.size>=3 && p[0]==ASSET && p[1]==PACK_ID) {
+  if(p.size>=3 && p[0]==ASSET && p.getOrNull(1)?.let { it in PACK_IDS } == true) {
    val packId=p.getOrNull(1)?.takeIf { it in PACK_IDS } ?: throw FileNotFoundException(uri.toString())
    val root=dir(packId).canonicalFile
    val f=File(root,p.drop(2).joinToString("/")).canonicalFile
