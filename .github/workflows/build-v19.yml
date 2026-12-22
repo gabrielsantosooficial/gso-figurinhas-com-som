@@ -1,5 +1,5 @@
 name: Build GSO Figurinhas v19 - app separado
-# Build refreshed for compileSdk 33 / OneSignal
+# Rebuild after OneSignal opt-in registration and notification UI fix
 on:
   push:
     branches: [ reconstrucao-v19-separada, v19-onesignal-nav-premium ]
