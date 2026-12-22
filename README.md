@@ -4,7 +4,7 @@ Aplicativo Android de **Gabriel Santos Oficial** para criar pacotes de figurinha
 
 ## Implementado nesta primeira base
 - Aplicativo Android nativo em Kotlin + Jetpack Compose.
-- Importação de imagens da galeria.
+- Importação de imagens da galeria.\n- Abertura do GSO Media Studio compartilhado para converter vídeos em WebP animado + OPUS.\n- Dois pacotes independentes: estático e vídeos com som.\n- Importação direta de WebP animado (até 500 KB) no pacote de vídeos, preservando os frames.\n- Associação do áudio OPUS/M4A à figurinha animada selecionada.
 - Ajuste proporcional para 512 × 512, fundo transparente e exportação WebP.
 - Tentativa progressiva de compressão para respeitar o limite de 100 KB por figurinha estática.
 - Ícone de bandeja gerado em 96 × 96.
@@ -28,7 +28,7 @@ Aplicativo Android de **Gabriel Santos Oficial** para criar pacotes de figurinha
 - Falta editor visual com recorte manual, texto, contorno e remoção de fundo.
 - Exclusão individual de figurinhas já disponível; ordenação e gerenciamento de múltiplos pacotes ainda não implementados.
 - Falta teste de ponta a ponta em aparelho real com WhatsApp compatível. Não considerar o áudio validado até esse teste.
-- A primeira versão gera apenas pacotes estáticos.
+- A geração/conversão de vídeo é feita na página web compartilhada; o app importa os arquivos resultantes.\n- O fluxo de vídeo precisa ser validado em aparelho real e no WhatsApp compatível antes de considerar o recurso pronto.
 
 ## Compilação
 O workflow **Build GSO Figurinhas APK** executa em push na branch `main` e também pode ser iniciado manualmente pela aba Actions quando habilitado. O arquivo `app-debug.apk` é publicado como artefato `GSO-Figurinhas-APK`.
