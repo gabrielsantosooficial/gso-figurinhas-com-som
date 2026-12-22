@@ -1,6 +1,8 @@
 package com.gabrielsantosooficial.figurinhas;
 
 import android.app.Activity;
+import android.animation.ObjectAnimator;
+import android.view.animation.LinearInterpolator;
 import android.app.Dialog;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
@@ -169,21 +171,64 @@ final class Sheets {
         dialog.setCancelable(false);
         LinearLayout card = card(activity);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
-        TextView t = Ui.text(activity, title, 18, Ui.INK, true);
+        TextView t = Ui.text(activity, title, 19, Ui.INK, true);
         t.setGravity(Gravity.CENTER);
         card.addView(t);
+
+        // Indicador circular animado, com pulso suave durante a conversão.
+        FrameLayout animation = new FrameLayout(activity);
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(
+                Ui.dp(activity, 76), Ui.dp(activity, 76));
+        ap.gravity = Gravity.CENTER_HORIZONTAL;
+        ap.topMargin = Ui.dp(activity, 18);
+        ap.bottomMargin = Ui.dp(activity, 8);
+        animation.setLayoutParams(ap);
+        ProgressBar spinner = new ProgressBar(activity);
+        FrameLayout.LayoutParams sp = new FrameLayout.LayoutParams(
+                Ui.dp(activity, 64), Ui.dp(activity, 64), Gravity.CENTER);
+        spinner.setLayoutParams(sp);
+        spinner.setIndeterminate(true);
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            spinner.setIndeterminateTintList(
+                    android.content.res.ColorStateList.valueOf(Ui.GREEN));
+        }
+        animation.addView(spinner);
+        TextView mark = Ui.text(activity, "G", 18, Ui.GREEN_DARK, true);
+        mark.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams mp = new FrameLayout.LayoutParams(
+                Ui.dp(activity, 34), Ui.dp(activity, 34), Gravity.CENTER);
+        mark.setLayoutParams(mp);
+        animation.addView(mark);
+        card.addView(animation);
+        ObjectAnimator pulse = ObjectAnimator.ofFloat(animation, "scaleX", 1f, 1.08f, 1f);
+        pulse.setDuration(1100);
+        pulse.setRepeatCount(ObjectAnimator.INFINITE);
+        pulse.setInterpolator(new LinearInterpolator());
+        pulse.start();
+        ObjectAnimator pulseY = ObjectAnimator.ofFloat(animation, "scaleY", 1f, 1.08f, 1f);
+        pulseY.setDuration(1100);
+        pulseY.setRepeatCount(ObjectAnimator.INFINITE);
+        pulseY.setInterpolator(new LinearInterpolator());
+        pulseY.start();
+
+        TextView stage = Ui.text(activity, "PROCESSANDO SUA FIGURINHA", 11,
+                Ui.GREEN_DARK, true);
+        stage.setGravity(Gravity.CENTER);
+        stage.setLetterSpacing(0.08f);
+        card.addView(stage);
+
         ProgressBar bar = new ProgressBar(activity, null,
                 android.R.attr.progressBarStyleHorizontal);
         bar.setIndeterminate(true);
         bar.setMax(100);
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(activity, 10));
-        bp.topMargin = Ui.dp(activity, 18);
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(activity, 7));
+        bp.topMargin = Ui.dp(activity, 16);
         bar.setLayoutParams(bp);
         card.addView(bar);
         TextView text = Ui.text(activity, message, 14, Ui.MUTED, false);
         text.setGravity(Gravity.CENTER);
-        text.setPadding(0, Ui.dp(activity, 14), 0, 0);
+        text.setPadding(0, Ui.dp(activity, 12), 0, 0);
         card.addView(text);
         dialog.setContentView(card);
         dialog.show();
