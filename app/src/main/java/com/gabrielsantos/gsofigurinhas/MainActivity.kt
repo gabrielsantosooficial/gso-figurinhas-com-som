@@ -65,8 +65,10 @@ class MainActivity:ComponentActivity() {
  }
  override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);setContent { GsoApp() }}
  @Composable private fun GsoApp() {
-  var packId by remember { mutableStateOf(StickerContentProvider.PACK_ID) }\n  var items by remember { mutableStateOf(refreshImages(packId)) }
-  var selectedName by remember { mutableStateOf(items.lastOrNull()?.name.orEmpty()) }\n  LaunchedEffect(packId) { items=refreshImages(packId); selectedName=items.lastOrNull()?.name.orEmpty() }
+  var packId by remember { mutableStateOf(StickerContentProvider.PACK_ID) }
+  var items by remember { mutableStateOf(refreshImages(packId)) }
+  var selectedName by remember { mutableStateOf(items.lastOrNull()?.name.orEmpty()) }
+  LaunchedEffect(packId) { items=refreshImages(packId); selectedName=items.lastOrNull()?.name.orEmpty() }
   var audioLabel by remember { mutableStateOf("Escolha uma figurinha e associe um áudio.") }
   val imagePicker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()){ uri ->
    if(uri!=null) try {
