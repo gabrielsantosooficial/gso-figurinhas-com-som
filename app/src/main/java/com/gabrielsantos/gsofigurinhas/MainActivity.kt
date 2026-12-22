@@ -90,31 +90,28 @@ class MainActivity:ComponentActivity() {
   }
   val animatedPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){ uri ->
    if(uri!=null) try {
-    if(items.any { file ->
-      val bytes=file.readBytes()
-      bytes.toString(Charsets.ISO_8859_1).contains("ANMF")
-    }) error("Este pacote já contém figurinhas animadas.")
+    if(items.any { !it.readBytes().toString(Charsets.ISO_8859_1).contains("ANMF") }) error("Este pacote de vídeos só aceita WebP animado.")
     if(items.size>=30) error("O pacote já tem 30 figurinhas.")
     val input=contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("Não foi possível ler o WebP.")
     val header=input.take(12).toByteArray().toString(Charsets.ISO_8859_1)
     val chunks=input.toString(Charsets.ISO_8859_1)
     if(!header.startsWith("RIFF") || !header.endsWith("WEBP") || !chunks.contains("ANIM") || !chunks.contains("ANMF")) error("O arquivo não parece ser um WebP animado válido.")
     if(input.size>500*1024) error("A figurinha animada precisa ter até 500 KB.")
-    val out=File(dir(),"gso_anim_${System.currentTimeMillis()}.webp")
+    val out=File(dir(packId),"gso_anim_${System.currentTimeMillis()}.webp")
     out.writeBytes(input)
     val preview=BitmapFactory.decodeByteArray(input,0,input.size)
     if(preview!=null){createTray(preview,packId);preview.recycle()}
-    items=refreshImages();selectedName=out.name
+    items=refreshImages(packId);selectedName=out.name
     Toast.makeText(this,"WebP animado importado. Agora associe o áudio.",Toast.LENGTH_LONG).show()
    } catch(e:Exception){Toast.makeText(this,e.message ?: "Falha ao importar animação",Toast.LENGTH_LONG).show()}
   }
   val audioPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){ uri ->
    if(uri!=null) try {
-    val last=refreshImages().firstOrNull { it.name==selectedName } ?: error("Toque em uma figurinha da lista para selecioná-la antes de adicionar o áudio.")
+    val last=refreshImages(packId).firstOrNull { it.name==selectedName } ?: error("Toque em uma figurinha da lista para selecioná-la antes de adicionar o áudio.")
     val mime=contentResolver.getType(uri).orEmpty().lowercase()
     val ext=when { mime.contains("ogg") || mime.contains("opus") -> "opus"; mime.contains("mp4") || mime.contains("m4a") -> "m4a"; else -> "" }
     if(ext.isEmpty()) error("Escolha um arquivo OPUS (Ogg) ou M4A (AAC). MP3/WAV precisam ser convertidos.")
-    val target=File(dir(),last.nameWithoutExtension+"."+ext)
+    val target=File(dir(packId),last.nameWithoutExtension+"."+ext)
     contentResolver.openInputStream(uri)?.use { input -> target.outputStream().use { input.copyTo(it) } } ?: error("Não foi possível ler o áudio.")
     if(target.length()>256*1024){target.delete();error("O áudio ultrapassa 256 KB. Escolha um arquivo menor.")}
     val retriever=MediaMetadataRetriever()
@@ -127,7 +124,7 @@ class MainActivity:ComponentActivity() {
     } finally { extractor.release() }
     val codecOk=if(ext=="opus") audioCodecs.any { it=="audio/opus" } else audioCodecs.any { it=="audio/mp4a-latm" }
     if(!codecOk){target.delete();error(if(ext=="opus") "O arquivo Ogg não contém áudio Opus válido." else "O arquivo M4A não contém áudio AAC compatível.")}
-    File(dir(),last.nameWithoutExtension+(if(ext=="opus") ".m4a" else ".opus")).delete()
+    File(dir(packId),last.nameWithoutExtension+(if(ext=="opus") ".m4a" else ".opus")).delete()
     audioLabel="Áudio associado a ${last.name}: ${target.name}"
     Toast.makeText(this,"Som associado à figurinha selecionada!",Toast.LENGTH_SHORT).show()
    }catch(e:Exception){Toast.makeText(this,e.message ?: "Falha ao importar áudio",Toast.LENGTH_LONG).show()}
@@ -172,8 +169,8 @@ class MainActivity:ComponentActivity() {
      item { Row(verticalAlignment=Alignment.CenterVertically){Text("Meu pacote",color=Color.White,style=MaterialTheme.typography.titleLarge);Spacer(Modifier.weight(1f));Text("${items.size}/30",color=Gold)} }
      items(items.size){i ->
       val f=items[i]
-      val sound=File(dir(),f.nameWithoutExtension+".opus").exists() || File(dir(),f.nameWithoutExtension+".m4a").exists()
-      Card(onClick={selectedName=f.name},colors=CardDefaults.cardColors(containerColor=if(selectedName==f.name) Color(0xFF34303A) else Panel),shape=RoundedCornerShape(16.dp)){Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(f.name,color=Color.White);Text(if(sound)"COM SOM" else "SEM SOM",color=Gold,style=MaterialTheme.typography.labelSmall);if(selectedName==f.name) Text("SELECIONADA",color=Gold,style=MaterialTheme.typography.labelSmall)};IconButton(onClick={f.delete();File(dir(),f.nameWithoutExtension+".opus").delete();File(dir(),f.nameWithoutExtension+".m4a").delete();items=refreshImages();if(selectedName==f.name) selectedName=items.lastOrNull()?.name.orEmpty();Toast.makeText(this@MainActivity,"Figurinha removida.",Toast.LENGTH_SHORT).show()}){Icon(Icons.Default.Delete,contentDescription="Excluir figurinha",tint=Color.LightGray)}}}
+      val sound=File(dir(packId),f.nameWithoutExtension+".opus").exists() || File(dir(packId),f.nameWithoutExtension+".m4a").exists()
+      Card(onClick={selectedName=f.name},colors=CardDefaults.cardColors(containerColor=if(selectedName==f.name) Color(0xFF34303A) else Panel),shape=RoundedCornerShape(16.dp)){Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(f.name,color=Color.White);Text(if(sound)"COM SOM" else "SEM SOM",color=Gold,style=MaterialTheme.typography.labelSmall);if(selectedName==f.name) Text("SELECIONADA",color=Gold,style=MaterialTheme.typography.labelSmall)};IconButton(onClick={f.delete();File(dir(packId),f.nameWithoutExtension+".opus").delete();File(dir(packId),f.nameWithoutExtension+".m4a").delete();items=refreshImages(packId);if(selectedName==f.name) selectedName=items.lastOrNull()?.name.orEmpty();Toast.makeText(this@MainActivity,"Figurinha removida.",Toast.LENGTH_SHORT).show()}){Icon(Icons.Default.Delete,contentDescription="Excluir figurinha",tint=Color.LightGray)}}}
      }
      item {
       Button(onClick={
