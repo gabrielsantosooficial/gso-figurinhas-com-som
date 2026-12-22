@@ -234,7 +234,8 @@ public class HomeActivity extends AddStickerPackActivity {
         int s = Ui.dp(this, 48);
         create.setLayoutParams(new LinearLayout.LayoutParams(s, s));
         create.setBackground(Ui.gradient(Ui.GREEN,
-                Color.parseColor("#1DA851"), 999, this));
+                Color.parseColor("#159447"), 999, this));
+        create.setElevation(Ui.dp(this, 5));
         create.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_plus, 0, 0, 0);
         create.setGravity(Gravity.CENTER);
         create.setContentDescription("Criar figurinha");
@@ -259,7 +260,9 @@ public class HomeActivity extends AddStickerPackActivity {
         t.setCompoundDrawablePadding(Ui.dp(this, 3));
         t.setLayoutParams(new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        t.setPadding(0, Ui.dp(this, 7), 0, Ui.dp(this, 5));
+        t.setPadding(Ui.dp(this, 4), Ui.dp(this, 7), Ui.dp(this, 4), Ui.dp(this, 7));
+        t.setMinHeight(Ui.dp(this, 56));
+        t.setBackground(Ui.rounded(Color.TRANSPARENT, 16, this));
         t.setTag(tab);
         t.setOnClickListener(v -> {
             currentTab = tab;
@@ -280,7 +283,7 @@ public class HomeActivity extends AddStickerPackActivity {
                 t.setTextColor(color);
                 t.setTypeface(Typeface.create("sans-serif",
                         active ? Typeface.BOLD : Typeface.NORMAL));
-                t.setBackground(null);
+                t.setBackground(Ui.rounded(active ? Ui.MINT : Color.TRANSPARENT, 16, this));
                 int iconRes = (Integer) child.getTag() == TAB_VOTE
                         ? R.drawable.ic_heart
                         : (Integer) child.getTag() == TAB_ADMIN
@@ -767,11 +770,10 @@ public class HomeActivity extends AddStickerPackActivity {
                         + (granted
                         ? "Permissão: ativada neste aparelho."
                         : "Permissão: ainda não ativada neste aparelho.")
-                        + "\n\nPara você disparar para TODOS os celulares "
-                        + "é preciso ligar o OneSignal com a sua conta "
-                        + "(passo a passo no documento do projeto). Sem "
-                        + "isso, o envio abaixo funciona neste aparelho "
-                        + "para testar.",
+                        + "\n\nO OneSignal já está integrado ao app. "
+                        + "O envio remoto depende de pelo menos um aparelho "
+                        + "inscrito e autorizado. O botão de teste abaixo "
+                        + "continua enviando somente neste celular.",
                 14, Ui.MUTED, false);
         notifyCard.addView(notifyInfo);
         if (!granted && Build.VERSION.SDK_INT >= 33) {
@@ -780,8 +782,7 @@ public class HomeActivity extends AddStickerPackActivity {
             activate.setCompoundDrawablesWithIntrinsicBounds(
                     R.drawable.ic_bell, 0, 0, 0);
             activate.setCompoundDrawablePadding(Ui.dp(this, 8));
-            activate.setOnClickListener(v -> requestPermissions(
-                    new String[]{"android.permission.POST_NOTIFICATIONS"}, 401));
+            activate.setOnClickListener(v -> OneSignalManager.requestPermission());
             notifyCard.addView(activate);
         }
         EditText notifTitle = new EditText(this);
@@ -855,29 +856,12 @@ public class HomeActivity extends AddStickerPackActivity {
         notifyCard.addView(newStickersToggle);
 
         TextView oneSignalLabel = Ui.text(this,
-                "OneSignal (push para todos): "
-                        + (AppState.oneSignalAppId(this).isEmpty()
-                        ? "aguardando seu App ID" : "App ID guardado"),
-                14, Ui.INK, true);
+                "OneSignal integrado ao aplicativo. Este aparelho será "
+                        + "registrado automaticamente após a permissão "
+                        + "de notificações.",
+                13, Ui.GREEN_DARK, true);
         oneSignalLabel.setPadding(0, Ui.dp(this, 18), 0, 0);
         notifyCard.addView(oneSignalLabel);
-        EditText oneSignalId = new EditText(this);
-        oneSignalId.setHint("Cole aqui o App ID do OneSignal");
-        oneSignalId.setText(AppState.oneSignalAppId(this));
-        oneSignalId.setSingleLine(true);
-        oneSignalId.setLayoutParams(Ui.matchWrap(this, 10));
-        notifyCard.addView(oneSignalId);
-        Button saveOneSignal = Ui.outline(this, "Guardar App ID");
-        saveOneSignal.setLayoutParams(Ui.matchWrap(this, 10));
-        saveOneSignal.setOnClickListener(v -> {
-            AppState.setOneSignalAppId(this, oneSignalId.getText().toString());
-            Sheets.banner(this,
-                    "App ID guardado. Falta ligar o SDK e o envio pelo "
-                            + "servidor — me passe o App ID aqui no chat "
-                            + "que eu concluo. Nunca cole a chave REST no app.");
-            render();
-        });
-        notifyCard.addView(saveOneSignal);
         content.addView(notifyCard);
 
         TextView updateTitle = Ui.text(this, "Atualização do app",
