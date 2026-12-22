@@ -14,7 +14,7 @@
         <activity android:name=".StickerPackDetailsActivity" android:parentActivityName=".StickerPackListActivity" tools:ignore="UnusedAttribute"><meta-data android:name="android.support.PARENT_ACTIVITY" android:value="com.gabrielsantosooficial.figurinhas.StickerPackListActivity" /></activity>
         <activity android:name=".StickerPackInfoActivity" android:label="@string/title_activity_sticker_pack_info" android:parentActivityName=".StickerPackDetailsActivity" tools:ignore="UnusedAttribute"><meta-data android:name="android.support.PARENT_ACTIVITY" android:value="com.gabrielsantosooficial.figurinhas.StickerPackDetailsActivity" /></activity>
         <provider android:name=".StickerContentProvider" android:authorities="${contentProviderAuthority}" android:enabled="true" android:exported="true" android:readPermission="com.whatsapp.sticker.READ" />
-        <provider android:name="androidx.core.content.FileProvider" android:authorities="com.gabrielsantosooficial.figurinhasnova.fileprovider" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" /></provider>
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="${fileProviderAuthority}" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" /></provider>
     </application>
     <queries><package android:name="com.whatsapp" /><package android:name="com.whatsapp.w4b" /></queries>
 </manifest>
