@@ -25,9 +25,9 @@ jobs:
       - name: Verify and name APK
         run: |
           test -s app/build/outputs/apk/debug/app-debug.apk
-          cp app/build/outputs/apk/debug/app-debug.apk gabriel-santos-figurinhas-com-som-v17.apk
+          cp app/build/outputs/apk/debug/app-debug.apk gabriel-santos-figurinhas-com-som-v20.apk
       - uses: actions/upload-artifact@v4
         with:
           name: gabriel-santos-figurinhas-com-som-v17
-          path: gabriel-santos-figurinhas-com-som-v17.apk
+          path: gabriel-santos-figurinhas-com-som-v20.apk
           if-no-files-found: error
