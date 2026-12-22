@@ -41,9 +41,8 @@ private val Panel=Color(0xFF1B1D25)
 private val Gold=Color(0xFFFFA33B)
 
 class MainActivity:ComponentActivity() {
- private val packId=StickerContentProvider.PACK_ID
- private fun dir()=File(filesDir,"packs/$packId").apply { mkdirs() }
- private fun refreshImages()=dir().listFiles()?.filter { it.extension=="webp" && it.name!="tray.webp" }?.sortedBy { it.name } ?: emptyList()
+ private fun dir(packId:String)=File(filesDir,"packs/$packId").apply { mkdirs() }
+ private fun refreshImages(packId:String)=dir(packId).listFiles()?.filter { it.extension=="webp" && it.name!="tray.webp" }?.sortedBy { it.name } ?: emptyList()
  private fun saveWebp(bitmap:Bitmap,file:File,maxBytes:Int):Boolean {
   var quality=90
   do {
@@ -54,20 +53,20 @@ class MainActivity:ComponentActivity() {
   file.delete()
   return false
  }
- private fun createTray(source:Bitmap) {
+ private fun createTray(source:Bitmap,packId:String) {
   val tray=Bitmap.createBitmap(96,96,Bitmap.Config.ARGB_8888)
   val canvas=Canvas(tray); canvas.drawColor(AndroidColor.TRANSPARENT)
   val scale=min(96f/source.width,96f/source.height)
   val w=source.width*scale; val h=source.height*scale
   val paint=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
   canvas.drawBitmap(source,null,android.graphics.RectF((96-w)/2,(96-h)/2,(96+w)/2,(96+h)/2),paint)
-  saveWebp(tray,File(dir(),"tray.webp"),50*1024)
+  saveWebp(tray,File(dir(packId),"tray.webp"),50*1024)
   tray.recycle()
  }
  override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);setContent { GsoApp() }}
  @Composable private fun GsoApp() {
-  var items by remember { mutableStateOf(refreshImages()) }
-  var selectedName by remember { mutableStateOf(items.lastOrNull()?.name.orEmpty()) }
+  var packId by remember { mutableStateOf(StickerContentProvider.PACK_ID) }\n  var items by remember { mutableStateOf(refreshImages(packId)) }
+  var selectedName by remember { mutableStateOf(items.lastOrNull()?.name.orEmpty()) }\n  LaunchedEffect(packId) { items=refreshImages(packId); selectedName=items.lastOrNull()?.name.orEmpty() }
   var audioLabel by remember { mutableStateOf("Escolha uma figurinha e associe um áudio.") }
   val imagePicker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()){ uri ->
    if(uri!=null) try {
@@ -80,11 +79,11 @@ class MainActivity:ComponentActivity() {
     val w=original.width*scale; val h=original.height*scale
     canvas.drawBitmap(original,null,android.graphics.RectF((512-w)/2,(512-h)/2,(512+w)/2,(512+h)/2),Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
     original.recycle()
-    val out=File(dir(),"gso_${System.currentTimeMillis()}.webp")
+    val out=File(dir(packId),"gso_${System.currentTimeMillis()}.webp")
     val ok=saveWebp(square,out,100*1024)
-    createTray(square); square.recycle()
+    createTray(square,packId); square.recycle()
     if(!ok) error("A imagem ficou acima de 100 KB. Tente uma imagem mais simples.")
-    items=refreshImages()
+    items=refreshImages(packId)
     selectedName=out.name
     Toast.makeText(this,"Figurinha pronta: 512 × 512 WebP",Toast.LENGTH_SHORT).show()
    } catch(e:Exception){Toast.makeText(this,e.message ?: "Falha ao importar",Toast.LENGTH_LONG).show()}
@@ -104,7 +103,7 @@ class MainActivity:ComponentActivity() {
     val out=File(dir(),"gso_anim_${System.currentTimeMillis()}.webp")
     out.writeBytes(input)
     val preview=BitmapFactory.decodeByteArray(input,0,input.size)
-    if(preview!=null){createTray(preview);preview.recycle()}
+    if(preview!=null){createTray(preview,packId);preview.recycle()}
     items=refreshImages();selectedName=out.name
     Toast.makeText(this,"WebP animado importado. Agora associe o áudio.",Toast.LENGTH_LONG).show()
    } catch(e:Exception){Toast.makeText(this,e.message ?: "Falha ao importar animação",Toast.LENGTH_LONG).show()}
@@ -140,6 +139,10 @@ class MainActivity:ComponentActivity() {
       Text("GABRIEL SANTOS OFICIAL",color=Gold,style=MaterialTheme.typography.labelLarge)
       Text("GSO FIGURINHAS",color=Color.White,style=MaterialTheme.typography.headlineLarge)
       Text("Figurinhas com Som",color=Color.LightGray)
+      Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+       FilterChip(selected=packId==StickerContentProvider.PACK_ID,onClick={packId=StickerContentProvider.PACK_ID},label={Text("Estáticas")})
+       FilterChip(selected=packId==StickerContentProvider.ANIMATED_PACK_ID,onClick={packId=StickerContentProvider.ANIMATED_PACK_ID},label={Text("Vídeos com som")})
+      }
       Spacer(Modifier.height(10.dp))
       OutlinedButton(onClick={
        try { startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://gso-figurinhas-staging-git-main-gabriel-santosofcs-projects.vercel.app/media-studio.html"))) }
@@ -153,10 +156,10 @@ class MainActivity:ComponentActivity() {
        Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         Text("Seu estúdio de figurinhas",color=Color.White,style=MaterialTheme.typography.titleLarge)
         Text("Imagens são ajustadas para 512 × 512 e WebP, respeitando o limite de 100 KB.",color=Color.LightGray)
-        OutlinedButton(onClick={animatedPicker.launch(arrayOf("image/webp"))},modifier=Modifier.fillMaxWidth()){
+        if(packId==StickerContentProvider.ANIMATED_PACK_ID) OutlinedButton(onClick={animatedPicker.launch(arrayOf("image/webp"))},modifier=Modifier.fillMaxWidth()){
          Icon(Icons.Default.VideoLibrary,null);Spacer(Modifier.width(8.dp));Text("Importar WebP animado do Media Studio")
         }
-        Button(onClick={imagePicker.launch("image/*")},modifier=Modifier.fillMaxWidth()){
+        if(packId==StickerContentProvider.PACK_ID) Button(onClick={imagePicker.launch("image/*")},modifier=Modifier.fillMaxWidth()){
          Icon(Icons.Default.Image,null);Spacer(Modifier.width(8.dp));Text("Adicionar imagem")
         }
         OutlinedButton(onClick={audioPicker.launch(arrayOf("audio/ogg","audio/mp4"))},modifier=Modifier.fillMaxWidth()){
@@ -177,7 +180,7 @@ class MainActivity:ComponentActivity() {
        if(items.size !in 3..30) Toast.makeText(this@MainActivity,"Adicione de 3 a 30 figurinhas.",Toast.LENGTH_LONG).show()
        else {
         val intent=Intent("com.whatsapp.intent.action.ENABLE_STICKER_PACK").apply {
-         putExtra("sticker_pack_id",packId);putExtra("sticker_pack_authority",BuildConfig.CONTENT_PROVIDER_AUTHORITY);putExtra("sticker_pack_name","Gabriel Santos Oficial")
+         putExtra("sticker_pack_id",packId);putExtra("sticker_pack_authority",BuildConfig.CONTENT_PROVIDER_AUTHORITY);putExtra("sticker_pack_name",if(packId==StickerContentProvider.ANIMATED_PACK_ID) "GSO Vídeos com Som" else "Gabriel Santos Oficial")
         }
         try{startActivity(intent)}catch(e:Exception){Toast.makeText(this@MainActivity,"WhatsApp não encontrado.",Toast.LENGTH_LONG).show()}
        }
