@@ -1,5 +1,5 @@
 name: Build GSO Figurinhas v22 - Telegram sync
-# Executa a compilação Android após cada atualização da branch v22.
+# Executa a compilação Android após cada atualização da branch v22. Build isolado para preservar instalações anteriores.
 on:
   push:
     branches: [ v22-telegram-catalog-sync ]
