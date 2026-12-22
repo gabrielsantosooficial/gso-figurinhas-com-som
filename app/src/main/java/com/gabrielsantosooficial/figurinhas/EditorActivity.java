@@ -587,6 +587,13 @@ public class EditorActivity extends AddStickerPackActivity {
                 generatedHasSound = sound != null;
                 generatedSoundMissing = soundMissing;
                 generated = true;
+                // Notificação local do próprio GSO ao concluir a conversão.
+                // O canal usa o som personalizado configurado no aplicativo.
+                if (AppState.notifyNewStickersEnabled(this)
+                        && AppState.notificationsGranted(this)) {
+                    AppState.postNotification(this, "Sua figurinha está pronta!",
+                            "A criação terminou. Toque para abrir o GSO Figurinhas e compartilhar no WhatsApp.");
+                }
                 runOnUiThread(() -> {
                     dialog.dismiss();
                     step = 4;
