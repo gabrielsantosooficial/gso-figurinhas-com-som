@@ -1,7 +1,7 @@
 # Shared GSO Media Studio integration
 
 The app opens the same hosted conversion page used by the planned GSO WhatsApp panel:
-https://gso-figurinhas-staging-git-main-gabriel-santosofcs-projects.vercel.app/media-studio.html
+https://gso-figurinhas-gallery-git-main-gabriel-santosofcs-projects.vercel.app/media-studio.html
 
 ## Import flow
 1. Open GSO Media Studio from the app.
