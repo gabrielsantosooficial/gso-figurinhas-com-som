@@ -355,6 +355,38 @@ public class HomeActivity extends AddStickerPackActivity {
         hero.addView(create);
         content.addView(hero);
 
+        // Cartão de inscrição push sempre visível, inclusive quando a
+        // permissão Android já foi concedida manualmente.
+        LinearLayout pushCard = Ui.card(this);
+        pushCard.setLayoutParams(Ui.matchWrap(this, 12));
+        pushCard.addView(Ui.text(this, "Notificações do GSO", 17, Ui.INK, true));
+        boolean pushPermission = OneSignalManager.hasPermission();
+        boolean pushSubscribed = OneSignalManager.isSubscribed();
+        TextView pushStatus = Ui.text(this,
+                pushPermission
+                        ? (pushSubscribed
+                            ? "Este aparelho está inscrito para receber novidades."
+                            : "Permissão Android ativa. Toque abaixo para concluir a inscrição.")
+                        : "Ative as notificações para receber novidades do aplicativo.",
+                13, Ui.MUTED, false);
+        pushStatus.setPadding(0, Ui.dp(this, 5), 0, Ui.dp(this, 10));
+        pushCard.addView(pushStatus);
+        Button pushButton = Ui.primary(this,
+                pushSubscribed ? "Sincronizar notificações" : "Ativar notificações");
+        pushButton.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_bell, 0, 0, 0);
+        pushButton.setCompoundDrawablePadding(Ui.dp(this, 8));
+        pushButton.setOnClickListener(v -> {
+            try {
+                OneSignalManager.requestPermission();
+                Sheets.banner(this, "Solicitação de inscrição enviada. Aguarde alguns segundos.");
+                content.postDelayed(() -> render(), 1800);
+            } catch (Throwable error) {
+                Sheets.banner(this, "Não foi possível ativar agora. Tente novamente.");
+            }
+        });
+        pushCard.addView(pushButton);
+        content.addView(pushCard);
+
         List<PackStore.PackRef> packs = PackStore.allPacks(this);
         List<PackStore.PackRef> personal = new ArrayList<>();
         for (PackStore.PackRef ref : packs) {
@@ -762,29 +794,37 @@ public class HomeActivity extends AddStickerPackActivity {
         LinearLayout notifyCard = Ui.card(this);
         notifyCard.setLayoutParams(Ui.matchWrap(this, 10));
         boolean granted = AppState.notificationsGranted(this);
+        boolean oneSignalSubscribed = OneSignalManager.isSubscribed();
         TextView notifyInfo = Ui.text(this,
-                "Notificação nativa de verdade, igual à de app da Play "
-                        + "Store: aparece na bandeja do Android, com o som "
-                        + "personalizado do app. A permissão só é pedida "
-                        + "aqui no ADM, nunca na abertura.\n\n"
+                "Notificação nativa do Android, com suporte ao OneSignal.\n\n"
                         + (granted
-                        ? "Permissão: ativada neste aparelho."
-                        : "Permissão: ainda não ativada neste aparelho.")
-                        + "\n\nO OneSignal já está integrado ao app. "
-                        + "O envio remoto depende de pelo menos um aparelho "
-                        + "inscrito e autorizado. O botão de teste abaixo "
-                        + "continua enviando somente neste celular.",
+                        ? "Permissão Android: ativada."
+                        : "Permissão Android: ainda não ativada.")
+                        + "\n"
+                        + (oneSignalSubscribed
+                        ? "OneSignal: aparelho inscrito."
+                        : "OneSignal: aguardando inscrição deste aparelho.")
+                        + "\n\nUse o botão abaixo para solicitar ou sincronizar "
+                        + "a inscrição. O envio remoto depende de pelo menos "
+                        + "um aparelho inscrito e autorizado.",
                 14, Ui.MUTED, false);
         notifyCard.addView(notifyInfo);
-        if (!granted && Build.VERSION.SDK_INT >= 33) {
-            Button activate = Ui.primary(this, "Ativar notificações");
-            activate.setLayoutParams(Ui.matchWrap(this, 14));
-            activate.setCompoundDrawablesWithIntrinsicBounds(
-                    R.drawable.ic_bell, 0, 0, 0);
-            activate.setCompoundDrawablePadding(Ui.dp(this, 8));
-            activate.setOnClickListener(v -> OneSignalManager.requestPermission());
-            notifyCard.addView(activate);
-        }
+        Button activate = Ui.primary(this,
+                oneSignalSubscribed ? "Sincronizar inscrição" : "Ativar notificações");
+        activate.setLayoutParams(Ui.matchWrap(this, 14));
+        activate.setCompoundDrawablesWithIntrinsicBounds(
+                R.drawable.ic_bell, 0, 0, 0);
+        activate.setCompoundDrawablePadding(Ui.dp(this, 8));
+        activate.setOnClickListener(v -> {
+            try {
+                OneSignalManager.requestPermission();
+                Sheets.banner(this, "Solicitação de inscrição enviada.");
+                content.postDelayed(() -> render(), 1800);
+            } catch (Throwable error) {
+                Sheets.banner(this, "Não foi possível ativar agora.");
+            }
+        });
+        notifyCard.addView(activate);
         EditText notifTitle = new EditText(this);
         notifTitle.setHint("Título da notificação");
         notifTitle.setText("Figurinha nova no app!");
