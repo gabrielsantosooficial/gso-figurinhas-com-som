@@ -1,4 +1,4 @@
-name: Build GSO Figurinhas v18 clone
+name: Build GSO Figurinhas v18 clone - corrected
 on:
   push:
     branches: [ reconstrucao-v18-separada ]
