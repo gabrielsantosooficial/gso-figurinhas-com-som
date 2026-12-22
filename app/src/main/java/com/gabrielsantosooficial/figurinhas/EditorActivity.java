@@ -29,6 +29,8 @@ import java.util.Locale;
  * com som (vídeo), animada sem som (vídeo) e estática (foto).
  */
 public class EditorActivity extends AddStickerPackActivity {
+    public static final String EXTRA_TELEGRAM_MEDIA_PATH = "gso_telegram_media_path";
+    public static final String EXTRA_TELEGRAM_MEDIA_KIND = "gso_telegram_media_kind";
     private static final int REQUEST_VIDEO = 301;
     private static final int REQUEST_PHOTO = 302;
 
@@ -71,6 +73,21 @@ public class EditorActivity extends AddStickerPackActivity {
         scroll.addView(content);
         setContentView(scroll);
         render();
+        // Abre diretamente a mídia baixada do catálogo Telegram, sem pedir nova seleção.
+        String importedPath = getIntent().getStringExtra(EXTRA_TELEGRAM_MEDIA_PATH);
+        String importedKind = getIntent().getStringExtra(EXTRA_TELEGRAM_MEDIA_KIND);
+        if (importedPath != null && !importedPath.trim().isEmpty()) {
+            File imported = new File(importedPath);
+            if (imported.isFile()) {
+                if ("video".equalsIgnoreCase(importedKind)) {
+                    format = FORMAT_SOUND;
+                    loadVideo(Uri.fromFile(imported));
+                } else {
+                    format = FORMAT_STATIC;
+                    loadPhoto(Uri.fromFile(imported));
+                }
+            }
+        }
     }
 
     @Override
