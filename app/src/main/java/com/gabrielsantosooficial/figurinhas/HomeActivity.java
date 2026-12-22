@@ -216,28 +216,23 @@ public class HomeActivity extends AddStickerPackActivity {
         bar.addView(tabButton(R.drawable.ic_home, "Início", TAB_HOME));
         bar.addView(tabButton(R.drawable.ic_heart, "Votar", TAB_VOTE));
 
-        LinearLayout createCell = new LinearLayout(this);
-        createCell.setOrientation(LinearLayout.VERTICAL);
-        createCell.setGravity(Gravity.CENTER_HORIZONTAL);
-        createCell.setLayoutParams(new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        TextView create = new TextView(this);
-        int s = Ui.dp(this, 48);
-        create.setLayoutParams(new LinearLayout.LayoutParams(s, s));
-        create.setBackground(Ui.gradient(Ui.GREEN,
-                Color.parseColor("#159447"), 999, this));
-        create.setElevation(Ui.dp(this, 5));
-        create.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_plus, 0, 0, 0);
-        create.setGravity(Gravity.CENTER);
-        create.setContentDescription("Criar figurinha");
+        // Ação principal em formato de botão integrado à navegação:
+        // substitui o antigo círculo "+" por um CTA claro e acessível.
+        Button create = Ui.primary(this, "Criar");
+        create.setTextSize(13);
+        create.setMinHeight(Ui.dp(this, 44));
+        create.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 12), 0);
+        create.setCompoundDrawablesWithIntrinsicBounds(
+                R.drawable.ic_create_sticker, 0, 0, 0);
+        create.setCompoundDrawablePadding(Ui.dp(this, 5));
+        LinearLayout.LayoutParams createParams = new LinearLayout.LayoutParams(0,
+                Ui.dp(this, 46), 1.15f);
+        createParams.setMargins(Ui.dp(this, 4), 0, Ui.dp(this, 4), 0);
+        create.setLayoutParams(createParams);
+        create.setContentDescription("Criar nova figurinha");
         create.setOnClickListener(v ->
                 startActivity(new Intent(this, EditorActivity.class)));
-        createCell.addView(create);
-        TextView createLabel = Ui.text(this, "Criar", 11, Ui.GREEN_DARK, true);
-        createLabel.setGravity(Gravity.CENTER);
-        createLabel.setPadding(0, Ui.dp(this, 2), 0, 0);
-        createCell.addView(createLabel);
-        bar.addView(createCell);
+        bar.addView(create);
 
         bar.addView(tabButton(R.drawable.ic_shield, "ADM", TAB_ADMIN));
         bar.addView(tabButton(R.drawable.ic_bell, "Ajustes", TAB_SETTINGS));
@@ -547,7 +542,7 @@ public class HomeActivity extends AddStickerPackActivity {
         LinearLayout grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);
         grid.setPadding(0, Ui.dp(this, 10), 0, 0);
-        int columns = 4;
+        int columns = 3;
         for (int row = 0; row < items.size(); row += columns) {
             LinearLayout line = new LinearLayout(this);
             line.setOrientation(LinearLayout.HORIZONTAL);
@@ -563,7 +558,7 @@ public class HomeActivity extends AddStickerPackActivity {
                 if (index < items.size()) {
                     PackStore.PackRef ref = (PackStore.PackRef) items.get(index)[0];
                     Sticker sticker = (Sticker) items.get(index)[1];
-                    View thumb = Ui.thumb(this, ref, sticker, 72);
+                    View thumb = Ui.thumb(this, ref, sticker, 88);
                     thumb.setOnClickListener(v -> playSound(ref, sticker));
                     if (labels && ref.source == PackStore.Source.USER
                             && !PackStore.isSeedSticker(sticker)) {
