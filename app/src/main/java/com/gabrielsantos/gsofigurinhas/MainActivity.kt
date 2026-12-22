@@ -72,6 +72,7 @@ class MainActivity:ComponentActivity() {
   val imagePicker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()){ uri ->
    if(uri!=null) try {
     if(items.size>=30) error("O pacote já tem 30 figurinhas. Remova uma antes de adicionar outra.")
+    if(items.any { it.readBytes().toString(Charsets.ISO_8859_1).contains("ANMF") }) error("Este pacote já contém figurinhas animadas. Use um pacote separado para figurinhas estáticas.")
     val original=contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } ?: error("Imagem inválida")
     val square=Bitmap.createBitmap(512,512,Bitmap.Config.ARGB_8888)
     val canvas=Canvas(square); canvas.drawColor(AndroidColor.TRANSPARENT)
@@ -87,6 +88,26 @@ class MainActivity:ComponentActivity() {
     selectedName=out.name
     Toast.makeText(this,"Figurinha pronta: 512 × 512 WebP",Toast.LENGTH_SHORT).show()
    } catch(e:Exception){Toast.makeText(this,e.message ?: "Falha ao importar",Toast.LENGTH_LONG).show()}
+  }
+  val animatedPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){ uri ->
+   if(uri!=null) try {
+    if(items.any { file ->
+      val bytes=file.readBytes()
+      bytes.toString(Charsets.ISO_8859_1).contains("ANMF")
+    }) error("Este pacote já contém figurinhas animadas.")
+    if(items.size>=30) error("O pacote já tem 30 figurinhas.")
+    val input=contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("Não foi possível ler o WebP.")
+    val header=input.take(12).toByteArray().toString(Charsets.ISO_8859_1)
+    val chunks=input.toString(Charsets.ISO_8859_1)
+    if(!header.startsWith("RIFF") || !header.endsWith("WEBP") || !chunks.contains("ANIM") || !chunks.contains("ANMF")) error("O arquivo não parece ser um WebP animado válido.")
+    if(input.size>500*1024) error("A figurinha animada precisa ter até 500 KB.")
+    val out=File(dir(),"gso_anim_${System.currentTimeMillis()}.webp")
+    out.writeBytes(input)
+    val preview=BitmapFactory.decodeByteArray(input,0,input.size)
+    if(preview!=null){createTray(preview);preview.recycle()}
+    items=refreshImages();selectedName=out.name
+    Toast.makeText(this,"WebP animado importado. Agora associe o áudio.",Toast.LENGTH_LONG).show()
+   } catch(e:Exception){Toast.makeText(this,e.message ?: "Falha ao importar animação",Toast.LENGTH_LONG).show()}
   }
   val audioPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){ uri ->
    if(uri!=null) try {
@@ -132,6 +153,9 @@ class MainActivity:ComponentActivity() {
        Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         Text("Seu estúdio de figurinhas",color=Color.White,style=MaterialTheme.typography.titleLarge)
         Text("Imagens são ajustadas para 512 × 512 e WebP, respeitando o limite de 100 KB.",color=Color.LightGray)
+        OutlinedButton(onClick={animatedPicker.launch(arrayOf("image/webp"))},modifier=Modifier.fillMaxWidth()){
+         Icon(Icons.Default.VideoLibrary,null);Spacer(Modifier.width(8.dp));Text("Importar WebP animado do Media Studio")
+        }
         Button(onClick={imagePicker.launch("image/*")},modifier=Modifier.fillMaxWidth()){
          Icon(Icons.Default.Image,null);Spacer(Modifier.width(8.dp));Text("Adicionar imagem")
         }
