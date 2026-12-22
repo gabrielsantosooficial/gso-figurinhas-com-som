@@ -35,6 +35,7 @@ public class HomeActivity extends AddStickerPackActivity {
     private static final int TAB_HOME = 0;
     private static final int TAB_VOTE = 1;
     private static final int TAB_ADMIN = 2;
+    private static final int TAB_SETTINGS = 3;
 
     private LinearLayout content;
     private ScrollView scroll;
@@ -77,16 +78,6 @@ public class HomeActivity extends AddStickerPackActivity {
         root.addView(bottomBar);
         setContentView(root);
         render();
-        try {
-            int total = 0;
-            for (PackStore.PackRef ref : PackStore.allPacks(this)) {
-                if (ref.pack.getStickers() != null) {
-                    total += ref.pack.getStickers().size();
-                }
-            }
-            AppState.checkNewStickersNotification(this, total);
-        } catch (Exception ignored) {
-        }
         // Atualização: checa em segundo plano, sem travar a abertura.
         try {
             UpdateManager.checkIfDue(this, (info, error) -> {
@@ -249,6 +240,7 @@ public class HomeActivity extends AddStickerPackActivity {
         bar.addView(createCell);
 
         bar.addView(tabButton(R.drawable.ic_shield, "ADM", TAB_ADMIN));
+        bar.addView(tabButton(R.drawable.ic_bell, "Ajustes", TAB_SETTINGS));
         return wrap;
     }
 
@@ -287,7 +279,9 @@ public class HomeActivity extends AddStickerPackActivity {
                 int iconRes = (Integer) child.getTag() == TAB_VOTE
                         ? R.drawable.ic_heart
                         : (Integer) child.getTag() == TAB_ADMIN
-                        ? R.drawable.ic_shield : R.drawable.ic_home;
+                        ? R.drawable.ic_shield
+                        : (Integer) child.getTag() == TAB_SETTINGS
+                        ? R.drawable.ic_bell : R.drawable.ic_home;
                 {
                     android.graphics.drawable.Drawable icon = getDrawable(iconRes);
                     if (icon != null) {
@@ -307,6 +301,7 @@ public class HomeActivity extends AddStickerPackActivity {
         content.removeAllViews();
         if (currentTab == TAB_VOTE) renderVote();
         else if (currentTab == TAB_ADMIN) renderAdmin();
+        else if (currentTab == TAB_SETTINGS) renderSettings();
         else renderHome();
     }
 
@@ -355,38 +350,6 @@ public class HomeActivity extends AddStickerPackActivity {
         hero.addView(create);
         content.addView(hero);
 
-        // Cartão de inscrição push sempre visível, inclusive quando a
-        // permissão Android já foi concedida manualmente.
-        LinearLayout pushCard = Ui.card(this);
-        pushCard.setLayoutParams(Ui.matchWrap(this, 12));
-        pushCard.addView(Ui.text(this, "Notificações do GSO", 17, Ui.INK, true));
-        boolean pushPermission = OneSignalManager.hasPermission();
-        boolean pushSubscribed = OneSignalManager.isSubscribed();
-        TextView pushStatus = Ui.text(this,
-                pushPermission
-                        ? (pushSubscribed
-                            ? "Este aparelho está inscrito para receber novidades."
-                            : "Permissão Android ativa. Toque abaixo para concluir a inscrição.")
-                        : "Ative as notificações para receber novidades do aplicativo.",
-                13, Ui.MUTED, false);
-        pushStatus.setPadding(0, Ui.dp(this, 5), 0, Ui.dp(this, 10));
-        pushCard.addView(pushStatus);
-        Button pushButton = Ui.primary(this,
-                pushSubscribed ? "Sincronizar notificações" : "Ativar notificações");
-        pushButton.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_bell, 0, 0, 0);
-        pushButton.setCompoundDrawablePadding(Ui.dp(this, 8));
-        pushButton.setOnClickListener(v -> {
-            try {
-                OneSignalManager.requestPermission();
-                Sheets.banner(this, "Solicitação de inscrição enviada. Aguarde alguns segundos.");
-                content.postDelayed(() -> render(), 1800);
-            } catch (Throwable error) {
-                Sheets.banner(this, "Não foi possível ativar agora. Tente novamente.");
-            }
-        });
-        pushCard.addView(pushButton);
-        content.addView(pushCard);
-
         List<PackStore.PackRef> packs = PackStore.allPacks(this);
         List<PackStore.PackRef> personal = new ArrayList<>();
         for (PackStore.PackRef ref : packs) {
@@ -431,6 +394,97 @@ public class HomeActivity extends AddStickerPackActivity {
         channel.setLayoutParams(Ui.matchWrap(this, 20));
         channel.setOnClickListener(v -> openUrl(AppState.CHANNEL_URL));
         content.addView(channel);
+    }
+
+    /** Preferências e inscrição push em uma tela própria, sem cartão fixo no início. */
+    private void renderSettings() {
+        addHeader("Configurações", "Seu aplicativo GSO");
+        LinearLayout pushCard = Ui.card(this);
+        pushCard.setLayoutParams(Ui.matchWrap(this, 18));
+        pushCard.addView(Ui.text(this, "Notificações do GSO", 19, Ui.INK, true));
+
+        boolean permission = OneSignalManager.hasPermission();
+        boolean subscribed = OneSignalManager.isSubscribed();
+        TextView status = Ui.text(this,
+                subscribed
+                        ? "Este aparelho está inscrito para receber novidades."
+                        : permission
+                            ? "A permissão do Android está ativa. Conclua a inscrição para receber novidades."
+                            : "Ative as notificações para receber avisos mesmo com o aplicativo fechado.",
+                14, Ui.MUTED, false);
+        status.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 14));
+        pushCard.addView(status);
+
+        Button toggle = subscribed
+                ? Ui.outline(this, "Pausar notificações neste aparelho")
+                : Ui.primary(this, "Ativar notificações");
+        toggle.setLayoutParams(Ui.matchWrap(this, 4));
+        toggle.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_bell, 0, 0, 0);
+        toggle.setCompoundDrawablePadding(Ui.dp(this, 8));
+        toggle.setOnClickListener(v -> {
+            try {
+                if (OneSignalManager.isSubscribed()) {
+                    OneSignalManager.disablePush();
+                    Sheets.banner(this, "Notificações pausadas neste aparelho.");
+                } else {
+                    OneSignalManager.requestPermission();
+                    Sheets.banner(this, "Solicitação enviada ao Android e ao OneSignal.");
+                }
+                content.postDelayed(() -> render(), 1400);
+            } catch (Throwable error) {
+                Sheets.banner(this, "Não foi possível atualizar a inscrição.");
+            }
+        });
+        pushCard.addView(toggle);
+
+        Button systemSettings = Ui.outline(this, "Abrir configurações do Android");
+        systemSettings.setLayoutParams(Ui.matchWrap(this, 10));
+        systemSettings.setOnClickListener(v -> {
+            try {
+                Intent intent;
+                if (Build.VERSION.SDK_INT >= 26) {
+                    intent = new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                    intent.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName());
+                } else {
+                    intent = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.parse("package:" + getPackageName()));
+                }
+                startActivity(intent);
+            } catch (Exception error) {
+                Sheets.banner(this, "Não consegui abrir as configurações do sistema.");
+            }
+        });
+        pushCard.addView(systemSettings);
+
+        TextView sound = Ui.text(this,
+                "Som exclusivo GSO: canal de alta prioridade com vibração. "
+                        + "O Android permite ajustar o som ou silenciar este canal nas configurações do sistema.",
+                13, Ui.MUTED, false);
+        sound.setPadding(0, Ui.dp(this, 14), 0, 0);
+        pushCard.addView(sound);
+
+        Button testSound = Ui.outline(this, "Testar som da notificação");
+        testSound.setLayoutParams(Ui.matchWrap(this, 12));
+        testSound.setOnClickListener(v -> {
+            boolean ok = AppState.postNotification(this, "GSO Figurinhas",
+                    "Este é o som de notificações do GSO.");
+            Sheets.banner(this, ok ? "Teste local enviado. Confira o som."
+                    : "Permita notificações nas configurações do Android.");
+        });
+        pushCard.addView(testSound);
+        content.addView(pushCard);
+
+        LinearLayout about = Ui.card(this);
+        about.setLayoutParams(Ui.matchWrap(this, 14));
+        about.addView(Ui.text(this, "Sobre a publicação", 16, Ui.INK, true));
+        TextView aboutText = Ui.text(this,
+                "As figurinhas criadas nesta versão continuam salvas neste aparelho. "
+                        + "A publicação compartilhada para todos os usuários precisa de um catálogo remoto seguro; "
+                        + "ela não é simulada por uma notificação local.",
+                13, Ui.MUTED, false);
+        aboutText.setPadding(0, Ui.dp(this, 6), 0, 0);
+        about.addView(aboutText);
+        content.addView(about);
     }
 
     private View packCard(PackStore.PackRef ref) {
@@ -796,17 +850,12 @@ public class HomeActivity extends AddStickerPackActivity {
         boolean granted = AppState.notificationsGranted(this);
         boolean oneSignalSubscribed = OneSignalManager.isSubscribed();
         TextView notifyInfo = Ui.text(this,
-                "Notificação nativa do Android, com suporte ao OneSignal.\n\n"
-                        + (granted
-                        ? "Permissão Android: ativada."
-                        : "Permissão Android: ainda não ativada.")
+                "Canal nativo do Android + OneSignal.\n\n"
+                        + (granted ? "Permissão Android: ativada." : "Permissão Android: não ativada.")
                         + "\n"
-                        + (oneSignalSubscribed
-                        ? "OneSignal: aparelho inscrito."
-                        : "OneSignal: aguardando inscrição deste aparelho.")
-                        + "\n\nUse o botão abaixo para solicitar ou sincronizar "
-                        + "a inscrição. O envio remoto depende de pelo menos "
-                        + "um aparelho inscrito e autorizado.",
+                        + (oneSignalSubscribed ? "OneSignal: aparelho inscrito." : "OneSignal: aguardando inscrição.")
+                        + "\n\nOs botões de teste e agendamento abaixo geram avisos somente neste aparelho. "
+                        + "O envio automático para todos exige integração com o serviço remoto de publicação.",
                 14, Ui.MUTED, false);
         notifyCard.addView(notifyInfo);
         Button activate = Ui.primary(this,
@@ -835,7 +884,7 @@ public class HomeActivity extends AddStickerPackActivity {
         notifBody.setText("Abra o app, crie a sua e vote nas melhores.");
         notifBody.setLayoutParams(Ui.matchWrap(this, 8));
         notifyCard.addView(notifBody);
-        Button sendNow = Ui.primary(this, "Enviar agora (teste neste aparelho)");
+        Button sendNow = Ui.primary(this, "Teste local neste aparelho");
         sendNow.setLayoutParams(Ui.matchWrap(this, 12));
         sendNow.setOnClickListener(v -> {
             boolean ok = AppState.postNotification(this,
@@ -857,7 +906,7 @@ public class HomeActivity extends AddStickerPackActivity {
         minutes.setLayoutParams(new LinearLayout.LayoutParams(
                 Ui.dp(this, 96), LinearLayout.LayoutParams.WRAP_CONTENT));
         scheduleRow.addView(minutes);
-        Button schedule = Ui.outline(this, "Programar envio");
+        Button schedule = Ui.outline(this, "Programar aviso local");
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         sp.leftMargin = Ui.dp(this, 10);
