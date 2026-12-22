@@ -22,6 +22,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.TimeZone;
 
 /** Biblioteca local sincronizada com as mídias que o bot publica no site GSO. */
 public class TelegramMediaActivity extends Activity {
@@ -112,8 +113,10 @@ public class TelegramMediaActivity extends Activity {
         String date = item.optString("createdAt", "");
         String dateLabel = "";
         try {
-            Date parsed = new Date(java.time.Instant.parse(date).toEpochMilli());
-            dateLabel = new SimpleDateFormat("dd/MM/yyyy · HH:mm", new Locale("pt", "BR")).format(parsed);
+            SimpleDateFormat parser = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
+            parser.setTimeZone(TimeZone.getTimeZone("UTC"));
+            Date parsed = parser.parse(date);
+            if (parsed != null) dateLabel = new SimpleDateFormat("dd/MM/yyyy · HH:mm", new Locale("pt", "BR")).format(parsed);
         } catch (Exception ignored) {}
         TextView meta = Ui.text(this,
                 (video ? "VÍDEO" : "FOTO") + (dateLabel.isEmpty() ? "" : " · " + dateLabel)
