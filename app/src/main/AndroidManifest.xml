@@ -7,6 +7,7 @@
         <activity android:name=".SplashActivity" android:theme="@style/AppTheme"><intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity>
         <activity android:name=".WelcomeActivity" />
         <activity android:name=".HomeActivity" android:launchMode="singleTop" />
+        <activity android:name=".TelegramMediaActivity" android:exported="false" />
         <activity android:name=".EntryActivity" />
         <receiver android:name=".AppState$NotifyReceiver" android:exported="false" />
         <activity android:name=".StickerPackListActivity" />
