@@ -145,7 +145,7 @@ class MainActivity:ComponentActivity() {
       }
       Spacer(Modifier.height(10.dp))
       OutlinedButton(onClick={
-       try { startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://gso-figurinhas-staging-git-main-gabriel-santosofcs-projects.vercel.app/media-studio.html"))) }
+       try { startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://gso-figurinhas-gallery-git-main-gabriel-santosofcs-projects.vercel.app/media-studio.html"))) }
        catch(e:Exception) { Toast.makeText(this@MainActivity,"Não foi possível abrir o GSO Media Studio.",Toast.LENGTH_LONG).show() }
       },modifier=Modifier.fillMaxWidth()){
        Icon(Icons.Default.VideoLibrary,null);Spacer(Modifier.width(8.dp));Text("Abrir GSO Media Studio")
