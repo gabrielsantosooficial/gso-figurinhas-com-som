@@ -3,25 +3,19 @@ android {
     aaptOptions { noCompress "webp", "opus", "m4a", "wav" }
     compileSdkVersion 30
     defaultConfig {
-        applicationId "com.gabrielsantosooficial.figurinhasnova"
+        applicationId "com.gabrielsantosooficial.figurinhasnova.v19"
         minSdkVersion 15
         targetSdkVersion 30
-        versionCode 18
-        versionName "18.0"
+        versionCode 19
+        versionName "19.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         def contentProviderAuthority = applicationId + ".stickercontentprovider"
-        manifestPlaceholders = [contentProviderAuthority: contentProviderAuthority]
+        manifestPlaceholders = [contentProviderAuthority: contentProviderAuthority, fileProviderAuthority: applicationId + ".fileprovider"]
         buildConfigField("String", "CONTENT_PROVIDER_AUTHORITY", "\"${contentProviderAuthority}\"")
     }
-    buildTypes {
-        debug { minifyEnabled false; shrinkResources false }
-        release { minifyEnabled false; shrinkResources false }
-    }
+    buildTypes { debug { minifyEnabled false; shrinkResources false }; release { minifyEnabled false; shrinkResources false } }
     compileOptions { sourceCompatibility = '1.8'; targetCompatibility = '1.8' }
-    packagingOptions {
-        exclude 'lib/*/libnative-imagetranscoder.so'
-        exclude 'lib/*/libnative-filters.so'
-    }
+    packagingOptions { exclude 'lib/*/libnative-imagetranscoder.so'; exclude 'lib/*/libnative-filters.so' }
     namespace 'com.gabrielsantosooficial.figurinhas'
 }
 dependencies {
