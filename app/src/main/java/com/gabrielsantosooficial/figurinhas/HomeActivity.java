@@ -858,22 +858,14 @@ public class HomeActivity extends AddStickerPackActivity {
                         + "O envio automático para todos exige integração com o serviço remoto de publicação.",
                 14, Ui.MUTED, false);
         notifyCard.addView(notifyInfo);
-        Button activate = Ui.primary(this,
-                oneSignalSubscribed ? "Sincronizar inscrição" : "Ativar notificações");
-        activate.setLayoutParams(Ui.matchWrap(this, 14));
-        activate.setCompoundDrawablesWithIntrinsicBounds(
-                R.drawable.ic_bell, 0, 0, 0);
-        activate.setCompoundDrawablePadding(Ui.dp(this, 8));
-        activate.setOnClickListener(v -> {
-            try {
-                OneSignalManager.requestPermission();
-                Sheets.banner(this, "Solicitação de inscrição enviada.");
-                content.postDelayed(() -> render(), 1800);
-            } catch (Throwable error) {
-                Sheets.banner(this, "Não foi possível ativar agora.");
-            }
+        Button managePush = Ui.outline(this, "Gerenciar na aba Ajustes");
+        managePush.setLayoutParams(Ui.matchWrap(this, 14));
+        managePush.setOnClickListener(v -> {
+            currentTab = TAB_SETTINGS;
+            render();
+            scroll.scrollTo(0, 0);
         });
-        notifyCard.addView(activate);
+        notifyCard.addView(managePush);
         EditText notifTitle = new EditText(this);
         notifTitle.setHint("Título da notificação");
         notifTitle.setText("Figurinha nova no app!");
