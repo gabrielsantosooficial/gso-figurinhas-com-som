@@ -1,7 +1,7 @@
 name: Build GSO Figurinhas v19 - app separado
 on:
   push:
-    branches: [ reconstrucao-v19-separada ]
+    branches: [ reconstrucao-v19-separada, v19-onesignal-nav-premium ]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,10 +21,12 @@ jobs:
           gradle-version: '8.9'
       - name: Build APK v19
         run: gradle assembleDebug
-      - name: Verify APK exists
-        run: test -s app/build/outputs/apk/debug/app-debug.apk
+      - name: Verify and name APK
+        run: |
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk gabriel-santos-figurinhas-com-som-v17.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: GSO-Figurinhas-v19-candidato
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: gabriel-santos-figurinhas-com-som-v17
+          path: gabriel-santos-figurinhas-com-som-v17.apk
           if-no-files-found: error
