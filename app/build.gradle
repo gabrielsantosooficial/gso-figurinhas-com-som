@@ -11,7 +11,7 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         def contentProviderAuthority = applicationId + ".stickercontentprovider"
         manifestPlaceholders = [contentProviderAuthority: contentProviderAuthority]
-        buildConfigField("String", "CONTENT_PROVIDER_AUTHORITY", "\"\\\"\${contentProviderAuthority}\\\"\"")
+        buildConfigField("String", "CONTENT_PROVIDER_AUTHORITY", "\"${contentProviderAuthority}\"")
     }
     buildTypes {
         debug { minifyEnabled false; shrinkResources false }
