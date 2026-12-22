@@ -40,7 +40,7 @@ class StickerContentProvider : ContentProvider() {
    }
    return c
   }
-  if(p.firstOrNull()==STICKERS && p.getOrNull(1) in PACK_IDS) {
+  if(p.firstOrNull()==STICKERS && p.getOrNull(1)?.let { it in PACK_IDS } == true) {
    val packId=p[1]
    val cols=projection?.map { it }?.toTypedArray() ?: STICKER_COLUMNS
    val c=MatrixCursor(cols)
