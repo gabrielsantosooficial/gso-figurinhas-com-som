@@ -48,7 +48,17 @@ final class TelegramCatalog {
     }
 
     static void syncAsync(Context context, Runnable finished) {
-        if (asyncRunning) return;
+        if (asyncRunning) {
+            if (finished != null) {
+                new Thread(() -> {
+                    while (asyncRunning) {
+                        try { Thread.sleep(250); } catch (InterruptedException ignored) { return; }
+                    }
+                    try { finished.run(); } catch (Exception ignored) {}
+                }, "gso-telegram-sync-wait").start();
+            }
+            return;
+        }
         asyncRunning = true;
         Context app = context.getApplicationContext();
         new Thread(() -> {
@@ -229,7 +239,7 @@ final class TelegramCatalog {
             c.setInstanceFollowRedirects(true);
             c.setRequestProperty("User-Agent", "GSO-Figurinhas-Android/22");
             if (c.getResponseCode() != 200) return false;
-            long length = c.getContentLengthLong();
+            long length = c.getContentLength();
             if (length > maxBytes) return false;
             try (InputStream in = new BufferedInputStream(c.getInputStream());
                  FileOutputStream out = new FileOutputStream(temp)) {
