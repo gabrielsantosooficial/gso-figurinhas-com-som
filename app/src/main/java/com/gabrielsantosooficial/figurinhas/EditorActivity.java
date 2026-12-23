@@ -57,6 +57,8 @@ public class EditorActivity extends AddStickerPackActivity {
     private boolean generatedHasSound;
     private String generatedStickerName;
     private boolean saveOnlyWhatsApp;
+    private boolean publishPublic;
+    private boolean publishing;
     private boolean generatedSoundMissing;
 
     @Override
@@ -713,6 +715,65 @@ public class EditorActivity extends AddStickerPackActivity {
         }).start();
     }
 
+    private LinearLayout visibilityCard(boolean isPublic, String title, String body) {
+        boolean selected = publishPublic == isPublic;
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        android.graphics.drawable.GradientDrawable bg =
+                EditorUi.rounded(selected ? EditorUi.MINT : android.graphics.Color.WHITE, 20, this);
+        bg.setStroke(EditorUi.dp(this, selected ? 2 : 1),
+                selected ? EditorUi.GREEN : EditorUi.LINE);
+        card.setBackground(bg);
+        card.setElevation(EditorUi.dp(this, 1));
+        int pad = EditorUi.dp(this, 16);
+        card.setPadding(pad, pad, pad, pad);
+        card.setLayoutParams(EditorUi.matchWrap(this, 10));
+        TextView radio = new TextView(this);
+        int size = EditorUi.dp(this, 26);
+        radio.setLayoutParams(new LinearLayout.LayoutParams(size, size));
+        android.graphics.drawable.GradientDrawable circle =
+                EditorUi.rounded(selected ? EditorUi.GREEN : android.graphics.Color.WHITE, 999, this);
+        circle.setStroke(EditorUi.dp(this, 2), selected ? EditorUi.GREEN : EditorUi.MUTED);
+        radio.setBackground(circle);
+        if (selected) {
+            radio.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_check, 0, 0, 0);
+            radio.setGravity(Gravity.CENTER);
+        }
+        card.addView(radio);
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        texts.setPadding(EditorUi.dp(this, 14), 0, 0, 0);
+        texts.addView(EditorUi.text(this, title, 16, EditorUi.INK, true));
+        TextView description = EditorUi.text(this, body, 13, EditorUi.MUTED, false);
+        description.setPadding(0, EditorUi.dp(this, 3), 0, 0);
+        texts.addView(description);
+        card.addView(texts);
+        card.setOnClickListener(v -> {
+            if (!publishing) {
+                publishPublic = isPublic;
+                render();
+            }
+        });
+        return card;
+    }
+
+    private void finishLocalSave(Button add) {
+        if (generatedRef == null) return;
+        try {
+            if (generatedStickerName != null) {
+                PackStore.setStickerHidden(generatedRef, generatedStickerName, saveOnlyWhatsApp);
+                generatedRef = PackStore.findUserPack(this, generatedRef.pack.identifier);
+            }
+        } catch (Exception e) {
+            Sheets.banner(this, "Não consegui guardar a escolha local.");
+        }
+        if (generatedRef != null) {
+            add.setText("Adicionando ao WhatsApp…");
+            addStickerPackToWhatsApp(generatedRef.pack.identifier, PackStore.PACK_NAME);
+        }
+    }
+
     /** Cartão de escolha "onde salvar", com estado selecionado claro. */
     private LinearLayout choiceCard(boolean onlyWhatsApp, String title, String body) {
         boolean selected = saveOnlyWhatsApp == onlyWhatsApp;
@@ -805,8 +866,17 @@ public class EditorActivity extends AddStickerPackActivity {
         card.addView(pack);
         content.addView(card);
 
-        // Escolha dele: no app também, ou só no WhatsApp.
-        TextView choiceTitle = EditorUi.text(this, "Onde salvar esta figurinha?",
+        TextView visibilityTitle = EditorUi.text(this, "Visibilidade da figurinha",
+                16, EditorUi.INK, true);
+        visibilityTitle.setPadding(0, EditorUi.dp(this, 20), 0, EditorUi.dp(this, 4));
+        content.addView(visibilityTitle);
+        content.addView(visibilityCard(false, "Privada · somente neste aparelho",
+                "Não envia a mídia para a nuvem. Continua salva no seu app e no pacote do WhatsApp."));
+        content.addView(visibilityCard(true, "Pública · compartilhar com todos",
+                "Envia a figurinha para a Comunidade GSO. Ela aparece para os outros usuários; eles só baixam o arquivo se quiserem usar."));
+
+        // A escolha abaixo controla apenas se ela aparece na lista pessoal do app.
+        TextView choiceTitle = EditorUi.text(this, "Onde mostrar no seu aparelho?",
                 16, EditorUi.INK, true);
         choiceTitle.setPadding(0, EditorUi.dp(this, 20), 0, EditorUi.dp(this, 4));
         content.addView(choiceTitle);
@@ -817,26 +887,48 @@ public class EditorActivity extends AddStickerPackActivity {
                 "Vai para o WhatsApp e não aparece nas listas do app. "
                         + "Ela continua no pacote, então não some do WhatsApp."));
 
-        Button add = EditorUi.primary(this, "Salvar e adicionar ao WhatsApp");
+        Button add = EditorUi.primary(this, publishPublic ? "Publicar e adicionar ao WhatsApp" : "Salvar privadamente e adicionar ao WhatsApp");
         add.setLayoutParams(EditorUi.matchWrap(this, 18));
         add.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_check, 0, 0, 0);
         add.setCompoundDrawablePadding(EditorUi.dp(this, 8));
         add.setOnClickListener(v -> {
-            if (generatedRef == null) return;
-            try {
-                if (generatedStickerName != null) {
-                    PackStore.setStickerHidden(generatedRef,
-                            generatedStickerName, saveOnlyWhatsApp);
-                    generatedRef = PackStore.findUserPack(this,
-                            generatedRef.pack.identifier);
+            if (generatedRef == null || publishing) return;
+            if (!publishPublic) {
+                finishLocalSave(add);
+                return;
+            }
+            Sticker chosen = null;
+            for (Sticker sticker : generatedRef.pack.getStickers()) {
+                if (generatedStickerName != null && generatedStickerName.equals(sticker.imageFileName)) {
+                    chosen = sticker;
+                    break;
                 }
-            } catch (Exception e) {
-                Sheets.banner(this, "Não consegui guardar a escolha.");
             }
-            if (generatedRef != null) {
-                addStickerPackToWhatsApp(generatedRef.pack.identifier,
-                        PackStore.PACK_NAME);
+            if (chosen == null || generatedRef.dir == null) {
+                Sheets.banner(this, "Não encontrei os arquivos da figurinha para publicar.");
+                return;
             }
+            File webp = new File(generatedRef.dir, chosen.imageFileName);
+            File audio = chosen.soundFileName == null ? null : new File(generatedRef.dir, chosen.soundFileName);
+            publishing = true;
+            add.setEnabled(false);
+            add.setText("Publicando na Comunidade GSO…");
+            CloudStickerClient.publish(this, EditorUi.stickerLabel(chosen), webp, audio,
+                    generatedRef.pack.animatedStickerPack, (success, result, error) ->
+                    runOnUiThread(() -> {
+                        publishing = false;
+                        add.setEnabled(true);
+                        if (!success) {
+                            add.setText("Tentar publicar novamente");
+                            Sheets.message(this, "Não foi possível publicar", error);
+                            return;
+                        }
+                        boolean pushSent = result != null && result.optBoolean("pushSent");
+                        Sheets.banner(this, pushSent
+                                ? "Publicada para todos! Notificação enviada aos inscritos."
+                                : "Publicada para todos! A notificação global ainda precisa ser verificada.");
+                        finishLocalSave(add);
+                    }));
         });
         content.addView(add);
 
