@@ -54,7 +54,7 @@ final class CloudStickerClient {
     }
 
     static JSONArray list(Context context) throws Exception {
-        String url = API + "?deviceId=" + URLEncoder.encode(VoteClient.deviceId(context), "UTF-8");
+        String url = API + "?deviceId=" + URLEncoder.encode(VoteClient.deviceId(context), "UTF-8") + "&source=app";
         JSONObject response = request("GET", url, null);
         if (!response.optBoolean("ok")) throw new IllegalStateException("Não foi possível carregar a comunidade.");
         JSONArray items = response.optJSONArray("items");
@@ -69,7 +69,7 @@ final class CloudStickerClient {
         try {
             int status = connection.getResponseCode();
             if (status != 200) throw new IllegalStateException("Download HTTP " + status);
-            if (connection.getContentLengthLong() > maxBytes) throw new IllegalStateException("Arquivo acima do limite.");
+            if (connection.getContentLength() > maxBytes) throw new IllegalStateException("Arquivo acima do limite.");
             File parent = destination.getParentFile();
             if (parent != null && !parent.exists() && !parent.mkdirs() && !parent.isDirectory())
                 throw new IllegalStateException("Sem espaço para salvar.");
