@@ -74,11 +74,40 @@ final class CloudStickerClient {
     }
 
     static JSONArray list(Context context) throws Exception {
-        String url = API + "?deviceId=" + URLEncoder.encode(VoteClient.deviceId(context), "UTF-8") + "&source=app";
+        return listEndpoint(context, false);
+    }
+
+    static JSONArray listMine(Context context) throws Exception {
+        return listEndpoint(context, true);
+    }
+
+    private static JSONArray listEndpoint(Context context, boolean mine) throws Exception {
+        String url = API + "?deviceId=" + URLEncoder.encode(VoteClient.deviceId(context), "UTF-8")
+                + "&source=app" + (mine ? "&mine=1" : "");
         JSONObject response = request("GET", url, null);
         if (!response.optBoolean("ok")) throw new IllegalStateException("Não foi possível carregar a comunidade.");
         JSONArray items = response.optJSONArray("items");
         return items == null ? new JSONArray() : items;
+    }
+
+    static void setVisibility(Context context, String id, boolean makePublic,
+                              PublishCallback callback) {
+        new Thread(() -> {
+            try {
+                JSONObject body = new JSONObject();
+                body.put("action", "set_visibility");
+                body.put("deviceId", VoteClient.deviceId(context));
+                body.put("id", id);
+                body.put("visibility", makePublic ? "public" : "private");
+                JSONObject response = request("POST", API, body);
+                if (!response.optBoolean("ok"))
+                    throw new IllegalStateException(response.optString("error", "Não foi possível alterar a visibilidade."));
+                if (callback != null) callback.onResult(true, response, "");
+            } catch (Exception e) {
+                if (callback != null) callback.onResult(false, null,
+                        e.getMessage() == null ? "Falha ao alterar a visibilidade." : e.getMessage());
+            }
+        }, "gso-sticker-visibility").start();
     }
 
     static File download(String address, File destination, long maxBytes) throws Exception {
