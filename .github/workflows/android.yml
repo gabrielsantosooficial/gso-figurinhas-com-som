@@ -1,4 +1,4 @@
-name: Build GSO Figurinhas v29 APK
+name: Build GSO Figurinhas v29 APK - retry trigger
 on:
   workflow_dispatch:
   push:
