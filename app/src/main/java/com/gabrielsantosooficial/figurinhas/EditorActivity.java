@@ -222,7 +222,8 @@ public class EditorActivity extends AddStickerPackActivity {
         int s = EditorUi.dp(this, 44);
         badge.setLayoutParams(new LinearLayout.LayoutParams(s, s));
         badge.setBackground(EditorUi.rounded(Color.WHITE, 14, this));
-        badge.setCompoundDrawablesWithIntrinsicBounds(icon, 0, 0, 0);
+        badge.setCompoundDrawablesWithIntrinsicBounds(0, icon, 0, 0);
+        badge.setCompoundDrawablePadding(EditorUi.dp(this, 3));
         badge.setGravity(Gravity.CENTER);
         top.addView(badge);
         View spacer = new View(this);
@@ -545,8 +546,9 @@ public class EditorActivity extends AddStickerPackActivity {
         badge.setLayoutParams(new LinearLayout.LayoutParams(s, s));
         badge.setBackground(EditorUi.rounded(EditorUi.MINT, 16, this));
         badge.setCompoundDrawablesWithIntrinsicBounds(
-                format == FORMAT_SOUND ? R.drawable.ic_sound : R.drawable.ic_play,
-                0, 0, 0);
+                0, format == FORMAT_SOUND ? R.drawable.ic_sound : R.drawable.ic_play,
+                0, 0);
+        badge.setCompoundDrawablePadding(EditorUi.dp(this, 3));
         badge.setGravity(Gravity.CENTER);
         soundRow.addView(badge);
         LinearLayout soundTexts = new LinearLayout(this);
