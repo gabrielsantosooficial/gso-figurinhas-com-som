@@ -36,6 +36,7 @@ public class HomeActivity extends AddStickerPackActivity {
     private static final int TAB_VOTE = 1;
     private static final int TAB_ADMIN = 2;
     private static final int TAB_SETTINGS = 3;
+    private static final int TAB_PROFILE = 4;
 
     private LinearLayout content;
     private ScrollView scroll;
@@ -250,6 +251,7 @@ public class HomeActivity extends AddStickerPackActivity {
 
         bar.addView(tabButton(R.drawable.ic_shield, "ADM", TAB_ADMIN));
         bar.addView(tabButton(R.drawable.ic_bell, "Ajustes", TAB_SETTINGS));
+        bar.addView(tabButton(R.drawable.ic_profile, "Meu perfil", TAB_PROFILE));
         return wrap;
     }
 
@@ -267,6 +269,10 @@ public class HomeActivity extends AddStickerPackActivity {
         t.setStateListAnimator(null);
         t.setTag(tab);
         t.setOnClickListener(v -> {
+            if (tab == TAB_PROFILE) {
+                startActivity(new Intent(this, ProfileActivity.class));
+                return;
+            }
             currentTab = tab;
             if (tab == TAB_VOTE) VoteClient.invalidate();
             render();
@@ -293,7 +299,9 @@ public class HomeActivity extends AddStickerPackActivity {
                         : (Integer) child.getTag() == TAB_ADMIN
                         ? R.drawable.ic_shield
                         : (Integer) child.getTag() == TAB_SETTINGS
-                        ? R.drawable.ic_bell : R.drawable.ic_home;
+                        ? R.drawable.ic_bell
+                        : (Integer) child.getTag() == TAB_PROFILE
+                        ? R.drawable.ic_profile : R.drawable.ic_home;
                 {
                     android.graphics.drawable.Drawable icon = getDrawable(iconRes);
                     if (icon != null) {
