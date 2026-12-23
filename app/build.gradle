@@ -3,7 +3,7 @@ android {
     aaptOptions { noCompress "webp", "opus", "m4a", "wav" }
     compileSdkVersion 33
     defaultConfig {
-        applicationId "com.gabrielsantosooficial.figurinhas.v25"
+        applicationId "com.gabrielsantosooficial.figurinhas.v27.parallel"
         minSdkVersion 21
         targetSdkVersion 30
         versionCode 27
