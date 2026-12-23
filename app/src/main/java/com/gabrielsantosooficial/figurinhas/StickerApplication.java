@@ -1,31 +1,31 @@
-/*
- * Copyright (c) Meta Platforms, Inc. and affiliates.
- * All rights reserved.
- *
- * This source code is licensed under the BSD-style license found in the
- * LICENSE file in the root directory of this source tree.
- */
-
 package com.gabrielsantosooficial.figurinhas;
 
 import android.app.Application;
+import android.util.Log;
 
 import com.facebook.drawee.backends.pipeline.Fresco;
 
-// onesignal:managed v1
-import com.onesignal.OneSignal;
-
+/**
+ * Inicialização resiliente: falhas de push ou miniaturas não podem impedir
+ * que a interface principal seja aberta.
+ */
 public class StickerApplication extends Application {
+    private static final String TAG = "GSOApplication";
 
     @Override
     public void onCreate() {
         super.onCreate();
-        // onesignal:managed v1
-        OneSignalManager.initialize(this);
+
+        try {
+            OneSignalManager.initialize(this);
+        } catch (Throwable error) {
+            Log.e(TAG, "OneSignal indisponível; continuando sem push nesta sessão", error);
+        }
+
         try {
             Fresco.initialize(this);
-        } catch (Throwable ignored) {
-            // Sem Fresco o app ainda abre; miniaturas animadas degradam.
+        } catch (Throwable error) {
+            Log.e(TAG, "Fresco indisponível; continuando sem miniaturas animadas", error);
         }
     }
 }
