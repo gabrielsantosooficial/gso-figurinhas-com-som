@@ -185,8 +185,11 @@ public class HomeActivity extends AddStickerPackActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Recarrega sempre: figurinha recém-criada aparece na hora.
-        if (content != null) render();
+        // Atualiza os totais globais ao voltar para a aba de votação.
+        if (content != null) {
+            if (currentTab == TAB_VOTE) VoteClient.invalidate();
+            render();
+        }
     }
 
     @Override
@@ -264,6 +267,7 @@ public class HomeActivity extends AddStickerPackActivity {
         t.setTag(tab);
         t.setOnClickListener(v -> {
             currentTab = tab;
+            if (tab == TAB_VOTE) VoteClient.invalidate();
             render();
             scroll.scrollTo(0, 0);
         });
