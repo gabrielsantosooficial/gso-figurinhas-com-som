@@ -1,4 +1,4 @@
-name: Build GSO Figurinhas v27 - Public Private Cloud
+name: Build GSO Figurinhas v28 - ADM Global Push
 on:
   push:
     branches: [ v27-public-private-cloud-stickers ]
@@ -19,16 +19,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build APK v27
+      - name: Build APK v28
         run: gradle assembleDebug
       - name: Verify APK package and integrity
         run: |
           test -s app/build/outputs/apk/debug/app-debug.apk
-          cp app/build/outputs/apk/debug/app-debug.apk gabriel-santos-figurinhas-com-som-v27.apk
+          cp app/build/outputs/apk/debug/app-debug.apk gabriel-santos-figurinhas-com-som-v28.apk
           unzip -t gabriel-santos-figurinhas-com-som-v27.apk
-          echo "APK v27 gerado e ZIP íntegro."
+          echo "APK v28 gerado e ZIP íntegro."
       - uses: actions/upload-artifact@v4
         with:
-          name: gabriel-santos-figurinhas-com-som-v27-public-private
+          name: gabriel-santos-figurinhas-com-som-v28-admin-global
           path: gabriel-santos-figurinhas-com-som-v27.apk
           if-no-files-found: error
