@@ -128,7 +128,7 @@ class CropView extends View {
             overlay.draw(canvas, w);
             if (overlay == selected) {
                 Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
-                ring.setColor(Color.parseColor("#128C7E"));
+                ring.setColor(Color.parseColor("#A45BFF"));
                 ring.setStyle(Paint.Style.STROKE);
                 ring.setStrokeWidth(4f);
                 ring.setPathEffect(new android.graphics.DashPathEffect(
