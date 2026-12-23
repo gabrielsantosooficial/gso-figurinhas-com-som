@@ -1,7 +1,7 @@
 name: Build GSO Figurinhas v24 - Original Studio
 on:
   push:
-    branches: [ v24-original-gso-studio-editor ]
+    branches: [ v24-original-gso-studio-editor, v24.1-startup-safe-parallel ]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,15 +19,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build APK v24
+      - name: Build APK v24.1 startup-safe
         run: gradle assembleDebug
       - name: Verify and name APK
         run: |
           test -s app/build/outputs/apk/debug/app-debug.apk
-          cp app/build/outputs/apk/debug/app-debug.apk gabriel-santos-figurinhas-com-som-v24.apk
+          cp app/build/outputs/apk/debug/app-debug.apk gabriel-santos-figurinhas-com-som-v24.1.apk
           unzip -t gabriel-santos-figurinhas-com-som-v24.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: gabriel-santos-figurinhas-com-som-v24
+          name: gabriel-santos-figurinhas-com-som-v24.1
           path: gabriel-santos-figurinhas-com-som-v24.apk
           if-no-files-found: error
