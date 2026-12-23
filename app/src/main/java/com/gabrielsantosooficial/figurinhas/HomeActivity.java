@@ -675,10 +675,9 @@ public class HomeActivity extends AddStickerPackActivity {
         info.setLayoutParams(Ui.matchWrap(this, 16));
         info.addView(Ui.text(this, "Como funciona", 16, Ui.INK, true));
         TextView body = Ui.text(this,
-                "Vote nas suas figurinhas favoritas. O ranking fica neste "
-                        + "aparelho; toque em \"Enviar meu ranking\" para mandar "
-                        + "seu voto para a gente pelo WhatsApp. É assim que as "
-                        + "melhores são escolhidas para o canal.",
+                "Seus votos são registrados no servidor GSO e somados com os "
+                        + "votos de todos os usuários. O ranking é compartilhado "
+                        + "entre os aparelhos; é necessário estar conectado à internet.",
                 14, Ui.MUTED, false);
         body.setPadding(0, Ui.dp(this, 4), 0, 0);
         info.addView(body);
@@ -694,10 +693,33 @@ public class HomeActivity extends AddStickerPackActivity {
                 all.add(new Object[]{ref, sticker});
             }
         }
+        List<String> voteKeys = new ArrayList<>();
+        for (Object[] item : all) {
+            voteKeys.add(AppState.voteKey((PackStore.PackRef) item[0], (Sticker) item[1]));
+        }
+        if (!VoteClient.isLoaded(voteKeys)) {
+            content.addView(Ui.text(this, "Carregando votação global do servidor…",
+                    14, Ui.MUTED, false));
+            Button retry = Ui.outline(this, "Atualizar votação");
+            retry.setLayoutParams(Ui.matchWrap(this, 12));
+            retry.setOnClickListener(v -> VoteClient.load(this, voteKeys, (success, message) ->
+                    runOnUiThread(() -> {
+                        if (success && currentTab == TAB_VOTE) render();
+                        else if (!success) Sheets.banner(this, message);
+                    })));
+            content.addView(retry);
+            VoteClient.load(this, voteKeys, (success, message) ->
+                    runOnUiThread(() -> {
+                        if (success && currentTab == TAB_VOTE) render();
+                        else if (!success) Sheets.banner(this, message);
+                    }));
+            return;
+        }
+
         Collections.sort(all, (a, b) -> {
-            int va = VoteClient.create(this).count(AppState.voteKey(
+            int va = VoteClient.count(AppState.voteKey(
                     (PackStore.PackRef) a[0], (Sticker) a[1]));
-            int vb = VoteClient.create(this).count(AppState.voteKey(
+            int vb = VoteClient.count(AppState.voteKey(
                     (PackStore.PackRef) b[0], (Sticker) b[1]));
             return Integer.compare(vb, va);
         });
@@ -707,8 +729,8 @@ public class HomeActivity extends AddStickerPackActivity {
             PackStore.PackRef ref = (PackStore.PackRef) item[0];
             Sticker sticker = (Sticker) item[1];
             String key = AppState.voteKey(ref, sticker);
-            int votes = VoteClient.create(this).count(key);
-            boolean voted = VoteClient.create(this).hasVoted(key);
+            int votes = VoteClient.count(key);
+            boolean voted = VoteClient.hasVoted(key);
 
             LinearLayout card = Ui.card(this);
             card.setLayoutParams(Ui.matchWrap(this, 12));
@@ -742,8 +764,14 @@ public class HomeActivity extends AddStickerPackActivity {
             vote.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_heart, 0, 0, 0);
             vote.setCompoundDrawablePadding(Ui.dp(this, 6));
             vote.setOnClickListener(v -> {
-                VoteClient.create(this).toggle(key);
-                render();
+                vote.setEnabled(false);
+                VoteClient.toggle(this, key, (success, message) -> runOnUiThread(() -> {
+                    if (success) render();
+                    else {
+                        vote.setEnabled(true);
+                        Sheets.banner(this, message);
+                    }
+                }));
             });
             row.addView(vote);
             card.addView(row);
@@ -764,7 +792,7 @@ public class HomeActivity extends AddStickerPackActivity {
         for (Object[] item : all) {
             PackStore.PackRef ref = (PackStore.PackRef) item[0];
             Sticker sticker = (Sticker) item[1];
-            if (VoteClient.create(this).hasVoted(AppState.voteKey(ref, sticker))) {
+            if (VoteClient.hasVoted(AppState.voteKey(ref, sticker))) {
                 text.append("- ").append(Ui.stickerLabel(sticker)).append("\n");
                 shown++;
             }
@@ -844,8 +872,7 @@ public class HomeActivity extends AddStickerPackActivity {
     private void renderAdminPanel() {
         List<PackStore.PackRef> packs = PackStore.allPacks(this);
         int created = 0;
-        int totalVotes = 0;
-        for (int v : AppState.votes(this).values()) totalVotes += v;
+        int totalVotes = VoteClient.totalVotes();
         for (PackStore.PackRef ref : packs) {
             if (ref.source != PackStore.Source.USER) continue;
             for (Sticker sticker : ref.pack.getStickers()) {
