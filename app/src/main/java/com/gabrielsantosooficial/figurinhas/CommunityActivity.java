@@ -24,6 +24,7 @@ public class CommunityActivity extends AddStickerPackActivity {
     private Button refresh;
     private TextView status;
     private final List<JSONObject> items = new ArrayList<>();
+    private final List<JSONObject> myItems = new ArrayList<>();
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -70,10 +71,21 @@ public class CommunityActivity extends AddStickerPackActivity {
             content.addView(empty);
             return;
         }
-        for (JSONObject item : items) addItem(item);
+        for (JSONObject item : items) addItem(item, false);
+        TextView mineTitle = Ui.text(this, "Minhas publicações", 19, Ui.INK, true);
+        mineTitle.setPadding(0, Ui.dp(this, 24), 0, Ui.dp(this, 8));
+        content.addView(mineTitle);
+        if (myItems.isEmpty()) {
+            TextView emptyMine = Ui.text(this,
+                    "As figurinhas que você publicar como públicas aparecerão aqui. Você poderá ocultá-las sem apagar o arquivo.",
+                    13, Ui.MUTED, false);
+            content.addView(emptyMine);
+        } else {
+            for (JSONObject item : myItems) addItem(item, true);
+        }
     }
 
-    private void addItem(JSONObject item) {
+    private void addItem(JSONObject item, boolean mine) {
         String mediaUrl = item.optString("mediaUrl", "");
         if (!mediaUrl.startsWith("https://")) return;
         LinearLayout card = Ui.card(this);
@@ -87,13 +99,39 @@ public class CommunityActivity extends AddStickerPackActivity {
         title.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 3));
         card.addView(title);
         boolean sound = !item.optString("audioUrl", "").isEmpty() && !"null".equals(item.optString("audioUrl"));
-        TextView meta = Ui.text(this, sound ? "PÚBLICA · COM SOM" : "PÚBLICA", 11, Ui.GREEN_DARK, true);
+        boolean isPublic = item.optBoolean("isPublished", true);
+        String stateLabel = isPublic ? "PÚBLICA" : "PRIVADA · SÓ VOCÊ";
+        TextView meta = Ui.text(this, stateLabel + (sound ? " · COM SOM" : ""),
+                11, isPublic ? Ui.GREEN_DARK : Ui.MUTED, true);
         card.addView(meta);
+        if (mine) {
+            Button visibility = Ui.outline(this, isPublic ? "Tornar privada" : "Publicar para todos");
+            visibility.setLayoutParams(Ui.matchWrap(this, 10));
+            visibility.setOnClickListener(v -> {
+                visibility.setEnabled(false);
+                visibility.setText("Salvando…");
+                CloudStickerClient.setVisibility(this, item.optString("id", ""), !isPublic,
+                        (ok, result, error) -> runOnUiThread(() -> {
+                            if (isFinishing()) return;
+                            if (ok) {
+                                Sheets.banner(this, !isPublic
+                                        ? "Figurinha publicada para todos."
+                                        : "Figurinha ocultada da comunidade.");
+                                load();
+                            } else {
+                                visibility.setEnabled(true);
+                                visibility.setText(isPublic ? "Tornar privada" : "Publicar para todos");
+                                Sheets.banner(this, error);
+                            }
+                        }));
+            });
+            card.addView(visibility);
+        }
         String stickerId = item.optString("id", "");
-        boolean votesLoaded = VoteClient.isLoaded(java.util.Collections.singletonList(stickerId));
-        Button vote = Ui.outline(this, votesLoaded
+        boolean votesLoaded = isPublic && VoteClient.isLoaded(java.util.Collections.singletonList(stickerId));
+        Button vote = Ui.outline(this, isPublic ? (votesLoaded
                 ? (VoteClient.hasVoted(stickerId) ? "Você votou · " : "Votar · ") + VoteClient.count(stickerId)
-                : "Carregando votos globais…");
+                : "Carregando votos globais…") : "Votação indisponível em publicação privada");
         vote.setLayoutParams(Ui.matchWrap(this, 10));
         vote.setEnabled(votesLoaded);
         vote.setOnClickListener(v -> {
@@ -112,10 +150,12 @@ public class CommunityActivity extends AddStickerPackActivity {
         });
         card.addView(vote);
 
-        Button add = Ui.primary(this, "Baixar e adicionar ao WhatsApp");
-        add.setLayoutParams(Ui.matchWrap(this, 12));
-        add.setOnClickListener(v -> addToWhatsApp(item, add));
-        card.addView(add);
+        if (isPublic || mine) {
+            Button add = Ui.primary(this, "Baixar e adicionar ao WhatsApp");
+            add.setLayoutParams(Ui.matchWrap(this, 12));
+            add.setOnClickListener(v -> addToWhatsApp(item, add));
+            card.addView(add);
+        }
         content.addView(card);
     }
 
@@ -125,10 +165,22 @@ public class CommunityActivity extends AddStickerPackActivity {
         new Thread(() -> {
             try {
                 JSONArray result = CloudStickerClient.list(this);
+                JSONArray owned = CloudStickerClient.listMine(this);
                 List<JSONObject> fresh = new ArrayList<>();
+                List<JSONObject> mineFresh = new ArrayList<>();
+                java.util.HashSet<String> ownedIds = new java.util.HashSet<>();
+                for (int i = 0; i < owned.length(); i++) {
+                    JSONObject item = owned.optJSONObject(i);
+                    if (item != null) {
+                        item.put("owned", true);
+                        mineFresh.add(item);
+                        ownedIds.add(item.optString("id", ""));
+                    }
+                }
                 for (int i = 0; i < result.length(); i++) {
                     JSONObject item = result.optJSONObject(i);
-                    if (item != null && "app".equalsIgnoreCase(item.optString("source"))) fresh.add(item);
+                    if (item != null && "app".equalsIgnoreCase(item.optString("source"))
+                            && !ownedIds.contains(item.optString("id", ""))) fresh.add(item);
                 }
                 List<String> voteKeys = new ArrayList<>();
                 for (JSONObject item : fresh) {
@@ -140,6 +192,8 @@ public class CommunityActivity extends AddStickerPackActivity {
                     if (isFinishing()) return;
                     items.clear();
                     items.addAll(fresh);
+                    myItems.clear();
+                    myItems.addAll(mineFresh);
                     render();
                     status.setText(votesOk
                             ? "Comunidade e votação global sincronizadas."
