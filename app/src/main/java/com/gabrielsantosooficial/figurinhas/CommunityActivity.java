@@ -89,6 +89,29 @@ public class CommunityActivity extends AddStickerPackActivity {
         boolean sound = !item.optString("audioUrl", "").isEmpty() && !"null".equals(item.optString("audioUrl"));
         TextView meta = Ui.text(this, sound ? "PÚBLICA · COM SOM" : "PÚBLICA", 11, Ui.GREEN_DARK, true);
         card.addView(meta);
+        String stickerId = item.optString("id", "");
+        boolean votesLoaded = VoteClient.isLoaded(java.util.Collections.singletonList(stickerId));
+        Button vote = Ui.outline(this, votesLoaded
+                ? (VoteClient.hasVoted(stickerId) ? "Você votou · " : "Votar · ") + VoteClient.count(stickerId)
+                : "Carregando votos globais…");
+        vote.setLayoutParams(Ui.matchWrap(this, 10));
+        vote.setEnabled(votesLoaded);
+        vote.setOnClickListener(v -> {
+            vote.setEnabled(false);
+            VoteClient.toggle(this, stickerId, (success, message) -> runOnUiThread(() -> {
+                if (isFinishing()) return;
+                if (success) {
+                    vote.setText((VoteClient.hasVoted(stickerId) ? "Você votou · " : "Votar · ") + VoteClient.count(stickerId));
+                    vote.setEnabled(true);
+                } else {
+                    vote.setText("Tentar votar novamente");
+                    vote.setEnabled(true);
+                    Sheets.banner(this, message);
+                }
+            }));
+        });
+        card.addView(vote);
+
         Button add = Ui.primary(this, "Baixar e adicionar ao WhatsApp");
         add.setLayoutParams(Ui.matchWrap(this, 12));
         add.setOnClickListener(v -> addToWhatsApp(item, add));
@@ -107,12 +130,21 @@ public class CommunityActivity extends AddStickerPackActivity {
                     JSONObject item = result.optJSONObject(i);
                     if (item != null && "app".equalsIgnoreCase(item.optString("source"))) fresh.add(item);
                 }
-                runOnUiThread(() -> {
+                List<String> voteKeys = new ArrayList<>();
+                for (JSONObject item : fresh) {
+                    String id = item.optString("id", "");
+                    if (!id.isEmpty()) voteKeys.add(id);
+                }
+                VoteClient.invalidate();
+                VoteClient.load(this, voteKeys, (votesOk, voteError) -> runOnUiThread(() -> {
+                    if (isFinishing()) return;
                     items.clear();
                     items.addAll(fresh);
                     render();
-                    status.setText("Comunidade sincronizada agora.");
-                });
+                    status.setText(votesOk
+                            ? "Comunidade e votação global sincronizadas."
+                            : "Figurinhas carregadas; votação global indisponível no momento.");
+                }));
             } catch (Exception e) {
                 runOnUiThread(() -> {
                     if (status != null) status.setText("Não foi possível atualizar. Verifique sua conexão e tente novamente.");
