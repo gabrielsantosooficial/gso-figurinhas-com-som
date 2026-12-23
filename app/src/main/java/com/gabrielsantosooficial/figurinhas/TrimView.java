@@ -107,7 +107,7 @@ class TrimView extends View {
         // janela
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(6f);
-        paint.setColor(Color.parseColor("#128C7E"));
+        paint.setColor(Color.parseColor("#A45BFF"));
         canvas.drawRoundRect(new RectF(sx, 8, ex, h - 8), 18f, 18f, paint);
         paint.setStyle(Paint.Style.FILL);
         // alças
