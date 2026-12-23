@@ -46,6 +46,7 @@ public class HomeActivity extends AddStickerPackActivity {
     private UpdateManager.UpdateInfo pendingUpdate;
     private int currentTab = TAB_HOME;
     private boolean adminUnlocked;
+    private String adminPassword = "";
     private MediaPlayer player;
 
     @Override
@@ -874,6 +875,7 @@ public class HomeActivity extends AddStickerPackActivity {
                 return;
             }
             if (AppState.checkAdminPassword(password.getText().toString())) {
+                adminPassword = password.getText().toString().trim();
                 AppState.adminSuccess(this);
                 adminUnlocked = true;
                 render();
@@ -944,14 +946,30 @@ public class HomeActivity extends AddStickerPackActivity {
         notifBody.setText("Abra o app, crie a sua e vote nas melhores.");
         notifBody.setLayoutParams(Ui.matchWrap(this, 8));
         notifyCard.addView(notifBody);
-        Button sendNow = Ui.primary(this, "Teste local neste aparelho");
+        TextView globalHint = Ui.text(this,
+                "Envio global pelo OneSignal para todos os inscritos no GSO. A confirmação mostrará o resultado retornado pelo servidor.",
+                13, Ui.GREEN_DARK, true);
+        globalHint.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
+        notifyCard.addView(globalHint);
+        Button sendNow = Ui.primary(this, "Enviar para TODOS agora");
         sendNow.setLayoutParams(Ui.matchWrap(this, 12));
-        sendNow.setOnClickListener(v -> {
-            boolean ok = AppState.postNotification(this,
-                    notifTitle.getText().toString(), notifBody.getText().toString());
-            Sheets.banner(this, ok ? "Notificação enviada neste aparelho."
-                    : "Ative a permissão de notificações primeiro.");
-        });
+        sendNow.setOnClickListener(v -> confirm("Disparar notificação global?",
+                "A mensagem será enviada a todos os inscritos no OneSignal. Confira o título e o texto antes de continuar.",
+                () -> {
+                    sendNow.setEnabled(false);
+                    CloudStickerClient.broadcast(this, adminPassword,
+                            notifTitle.getText().toString(), notifBody.getText().toString(),
+                            (ok, result, error) -> runOnUiThread(() -> {
+                                sendNow.setEnabled(true);
+                                if (ok) Sheets.message(this, "Notificação enviada",
+                                        "OneSignal aceitou o disparo. ID: "
+                                        + result.optString("notificationId", "confirmado")
+                                        + "\nDestinatários: "
+                                        + result.optString("recipients", "processando"));
+                                else Sheets.message(this, "Falha no envio",
+                                        error == null ? "O servidor não confirmou o disparo." : error);
+                            }));
+                }));
         notifyCard.addView(sendNow);
 
         LinearLayout scheduleRow = new LinearLayout(this);
