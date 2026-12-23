@@ -547,7 +547,7 @@ public class EditorActivity extends AddStickerPackActivity {
         final Uri uri = mediaUri;
         final Bitmap photo = previewBitmap;
 
-        Sheets.Progress dialog = Sheets.progress(this, "Gerando sua figurinha", "Preparando…");
+        GsoStudioProgress dialog = new GsoStudioProgress(this, "Gerando sua figurinha", "Preparando…", photo, uri);
         new Thread(() -> {
             try {
                 File tmpDir = new File(getCacheDir(), "gerando");
