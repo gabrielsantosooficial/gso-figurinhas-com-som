@@ -6,8 +6,8 @@ android {
         applicationId "com.gabrielsantosooficial.figurinhas.v27.parallel"
         minSdkVersion 21
         targetSdkVersion 30
-        versionCode 28
-        versionName "28.0"
+        versionCode 29
+        versionName "29.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         def contentProviderAuthority = applicationId + ".stickercontentprovider"
         manifestPlaceholders = [contentProviderAuthority: contentProviderAuthority, fileProviderAuthority: applicationId + ".fileprovider"]
