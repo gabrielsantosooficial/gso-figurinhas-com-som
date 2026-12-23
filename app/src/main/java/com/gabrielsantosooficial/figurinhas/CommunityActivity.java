@@ -69,9 +69,9 @@ public class CommunityActivity extends AddStickerPackActivity {
             t.setPadding(0, Ui.dp(this, 5), 0, 0);
             empty.addView(t);
             content.addView(empty);
-            return;
+        } else {
+            for (JSONObject item : items) addItem(item, false);
         }
-        for (JSONObject item : items) addItem(item, false);
         TextView mineTitle = Ui.text(this, "Minhas publicações", 19, Ui.INK, true);
         mineTitle.setPadding(0, Ui.dp(this, 24), 0, Ui.dp(this, 8));
         content.addView(mineTitle);
