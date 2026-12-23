@@ -22,12 +22,13 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
-/** GSO Studio: anima a passagem do quadro completo para a moldura de figurinha. */
+/** GSO Studio: visualização de vídeo que se transforma em figurinha. */
 final class GsoStudioProgress {
-    private static final int BG = Color.rgb(9, 8, 18);
-    private static final int PANEL = Color.rgb(22, 17, 35);
-    private static final int MUTED = Color.rgb(181, 171, 202);
-    private static final int VIOLET = Color.rgb(174, 91, 255);
+    private static final int BG = Color.rgb(11, 20, 26);
+    private static final int PANEL = Color.rgb(21, 36, 34);
+    private static final int MUTED = Color.rgb(177, 198, 190);
+    private static final int GREEN = Color.rgb(37, 211, 102);
+    private static final int TEAL = Color.rgb(18, 140, 126);
     private final Dialog dialog;
     private final TextView stage;
     private final TextView detail;
@@ -47,28 +48,28 @@ final class GsoStudioProgress {
         root.setPadding(dp(activity, 20), dp(activity, 22),
                 dp(activity, 20), dp(activity, 20));
         GradientDrawable rootBg = round(BG, dp(activity, 26));
-        rootBg.setStroke(dp(activity, 1), Color.rgb(67, 43, 103));
+        rootBg.setStroke(dp(activity, 1), Color.rgb(48, 83, 75));
         root.setBackground(rootBg);
         root.setElevation(dp(activity, 18));
 
-        TextView brand = text(activity, "GSO  /  STUDIO", 11, VIOLET, true);
+        TextView brand = text(activity, "GSO  /  STUDIO", 11, GREEN, true);
         brand.setLetterSpacing(.18f);
         root.addView(brand);
 
-        TextView heading = text(activity, "Seu conteúdo está virando\nfigurinha", 21,
+        TextView heading = text(activity, "Seu vídeo está virando\numa figurinha", 21,
                 Color.WHITE, true);
         heading.setGravity(Gravity.CENTER);
         heading.setPadding(0, dp(activity, 9), 0, dp(activity, 5));
         root.addView(heading);
 
-        TextView subtitle = text(activity, "A imagem inteira. Em um novo formato.",
+        TextView subtitle = text(activity, "Do vídeo original ao formato pronto para compartilhar.",
                 12, MUTED, false);
         subtitle.setGravity(Gravity.CENTER);
         root.addView(subtitle);
 
         FrameLayout stageFrame = new FrameLayout(activity);
         LinearLayout.LayoutParams frameParams = new LinearLayout.LayoutParams(
-                -1, dp(activity, 218));
+                -1, dp(activity, 224));
         frameParams.topMargin = dp(activity, 18);
         frameParams.bottomMargin = dp(activity, 14);
         stageFrame.setLayoutParams(frameParams);
@@ -78,37 +79,35 @@ final class GsoStudioProgress {
         flow.setGravity(Gravity.CENTER);
         flow.setOrientation(LinearLayout.HORIZONTAL);
         FrameLayout.LayoutParams flowParams = new FrameLayout.LayoutParams(
-                -1, dp(activity, 154), Gravity.CENTER);
+                -1, dp(activity, 166), Gravity.CENTER);
         stageFrame.addView(flow, flowParams);
 
-        FrameLayout sourceTile = makeTile(activity, preview, false);
-        LinearLayout.LayoutParams sourceParams = new LinearLayout.LayoutParams(
-                dp(activity, 116), dp(activity, 116));
-        sourceTile.setLayoutParams(sourceParams);
-        flow.addView(sourceTile);
+        FrameLayout videoTile = makeVideoTile(activity, preview);
+        LinearLayout.LayoutParams videoParams = new LinearLayout.LayoutParams(
+                dp(activity, 124), dp(activity, 132));
+        flow.addView(videoTile, videoParams);
 
-        TextView arrow = text(activity, "›", 42, VIOLET, true);
+        TextView arrow = text(activity, "›", 42, GREEN, true);
         arrow.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams arrowParams = new LinearLayout.LayoutParams(
-                dp(activity, 34), dp(activity, 54));
-        arrowParams.leftMargin = dp(activity, 3);
-        arrowParams.rightMargin = dp(activity, 3);
+                dp(activity, 30), dp(activity, 54));
+        arrowParams.leftMargin = dp(activity, 2);
+        arrowParams.rightMargin = dp(activity, 2);
         flow.addView(arrow, arrowParams);
 
-        FrameLayout stickerTile = makeTile(activity, preview, true);
+        FrameLayout stickerTile = makeStickerTile(activity, preview);
         LinearLayout.LayoutParams stickerParams = new LinearLayout.LayoutParams(
                 dp(activity, 108), dp(activity, 108));
-        stickerTile.setLayoutParams(stickerParams);
-        flow.addView(stickerTile);
+        flow.addView(stickerTile, stickerParams);
 
-        TextView sourceLabel = text(activity, "QUADRO ORIGINAL", 9, MUTED, true);
+        TextView sourceLabel = text(activity, "VÍDEO ORIGINAL", 9, MUTED, true);
         FrameLayout.LayoutParams sourceLabelParams = new FrameLayout.LayoutParams(
                 -2, -2, Gravity.BOTTOM | Gravity.LEFT);
         sourceLabelParams.leftMargin = dp(activity, 18);
         sourceLabelParams.bottomMargin = dp(activity, 12);
         stageFrame.addView(sourceLabel, sourceLabelParams);
 
-        TextView outputLabel = text(activity, "FORMATO FIGURINHA", 9, VIOLET, true);
+        TextView outputLabel = text(activity, "FIGURINHA", 9, GREEN, true);
         FrameLayout.LayoutParams outputLabelParams = new FrameLayout.LayoutParams(
                 -2, -2, Gravity.BOTTOM | Gravity.RIGHT);
         outputLabelParams.rightMargin = dp(activity, 18);
@@ -116,43 +115,47 @@ final class GsoStudioProgress {
         stageFrame.addView(outputLabel, outputLabelParams);
         root.addView(stageFrame);
 
-        // O quadro de saída pulsa como uma peça pronta, sem simular recorte de personagem.
-        stickerTile.setScaleX(.86f);
-        stickerTile.setScaleY(.86f);
-        stickerTile.animate().scaleX(1f).scaleY(1f).setDuration(850)
+        // A saída entra como figurinha, ganhando escala e alinhamento enquanto
+        // o vídeo original permanece visível como origem da transformação.
+        stickerTile.setScaleX(.72f);
+        stickerTile.setScaleY(.72f);
+        stickerTile.setRotation(-7f);
+        stickerTile.setTranslationX(-dp(activity, 26));
+        stickerTile.animate().scaleX(1f).scaleY(1f).rotation(0f)
+                .translationX(0f).setDuration(720)
                 .setInterpolator(new AccelerateDecelerateInterpolator())
-                .withEndAction(() -> stickerTile.animate().scaleX(.94f).scaleY(.94f)
-                        .setDuration(1100).setInterpolator(
+                .withEndAction(() -> stickerTile.animate().scaleX(.96f).scaleY(.96f)
+                        .setDuration(950).setInterpolator(
                                 new AccelerateDecelerateInterpolator())
                         .withEndAction(() -> stickerTile.animate().scaleX(1f).scaleY(1f)
-                                .setDuration(1100).start()).start()).start();
-        sourceTile.animate().translationY(-dp(activity, 4)).setDuration(900)
+                                .setDuration(950).start()).start()).start();
+        videoTile.animate().translationY(-dp(activity, 3)).setDuration(850)
                 .setInterpolator(new AccelerateDecelerateInterpolator())
-                .withEndAction(() -> sourceTile.animate().translationY(0)
-                        .setDuration(900).start()).start();
-        arrow.animate().alpha(.45f).setDuration(650)
-                .withEndAction(() -> arrow.animate().alpha(1f).setDuration(650).start()).start();
+                .withEndAction(() -> videoTile.animate().translationY(0)
+                        .setDuration(850).start()).start();
+        arrow.animate().alpha(.35f).setDuration(500)
+                .withEndAction(() -> arrow.animate().alpha(1f).setDuration(500).start()).start();
 
-        soundButton = text(activity, "▶   Ouvir áudio original", 12, VIOLET, true);
+        soundButton = text(activity, "▶   Ouvir áudio original", 12, GREEN, true);
         soundButton.setGravity(Gravity.CENTER);
         soundButton.setPadding(dp(activity, 14), dp(activity, 10),
                 dp(activity, 14), dp(activity, 10));
-        soundButton.setBackground(round(Color.rgb(31, 22, 49), dp(activity, 99)));
+        soundButton.setBackground(round(Color.rgb(24, 48, 42), dp(activity, 99)));
         LinearLayout.LayoutParams soundParams = new LinearLayout.LayoutParams(-2, -2);
         soundParams.bottomMargin = dp(activity, 14);
         root.addView(soundButton, soundParams);
         soundButton.setOnClickListener(v -> toggleAudio(activity, sourceVideo));
 
-        stage = text(activity, "TRANSFORMANDO O QUADRO INTEIRO", 10, VIOLET, true);
+        stage = text(activity, "LENDO O VÍDEO E SELECIONANDO O TRECHO", 10, GREEN, true);
         stage.setGravity(Gravity.CENTER);
-        stage.setLetterSpacing(.10f);
+        stage.setLetterSpacing(.08f);
         root.addView(stage);
 
         ProgressBar bar = new ProgressBar(activity, null,
                 android.R.attr.progressBarStyleHorizontal);
         bar.setIndeterminate(true);
         if (android.os.Build.VERSION.SDK_INT >= 21) {
-            bar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(VIOLET));
+            bar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(GREEN));
         }
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(-1, dp(activity, 6));
         barParams.topMargin = dp(activity, 12);
@@ -164,7 +167,7 @@ final class GsoStudioProgress {
         root.addView(detail);
 
         TextView footer = text(activity, "GABRIEL SANTOS OFICIAL", 9,
-                Color.rgb(111, 94, 143), true);
+                Color.rgb(128, 159, 148), true);
         footer.setGravity(Gravity.CENTER);
         footer.setLetterSpacing(.18f);
         footer.setPadding(0, dp(activity, 16), 0, 0);
@@ -181,46 +184,83 @@ final class GsoStudioProgress {
             lp.width = WindowManager.LayoutParams.MATCH_PARENT;
             lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
             lp.gravity = Gravity.CENTER;
-            lp.dimAmount = .78f;
+            lp.dimAmount = .72f;
             window.setAttributes(lp);
         }
         root.setAlpha(0f);
-        root.setScaleX(.96f);
-        root.setScaleY(.96f);
-        root.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(280).start();
+        root.setScaleX(.97f);
+        root.setScaleY(.97f);
+        root.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(260).start();
     }
 
-    private FrameLayout makeTile(Activity activity, Bitmap preview, boolean sticker) {
+    private FrameLayout makeVideoTile(Activity activity, Bitmap preview) {
         FrameLayout tile = new FrameLayout(activity);
-        tile.setElevation(dp(activity, sticker ? 10 : 5));
-        if (sticker) {
-            tile.setBackground(round(Color.WHITE, dp(activity, 18)));
-            View checker = new View(activity);
-            checker.setBackground(new CheckerboardDrawable());
-            FrameLayout.LayoutParams checkerParams = new FrameLayout.LayoutParams(-1, -1);
-            checkerParams.setMargins(dp(activity, 3), dp(activity, 3),
-                    dp(activity, 3), dp(activity, 3));
-            tile.addView(checker, checkerParams);
-        } else {
-            GradientDrawable border = round(Color.rgb(35, 25, 56), dp(activity, 16));
-            border.setStroke(dp(activity, 2), VIOLET);
-            tile.setBackground(border);
-        }
+        GradientDrawable bg = round(Color.rgb(7, 14, 17), dp(activity, 15));
+        bg.setStroke(dp(activity, 2), TEAL);
+        tile.setBackground(bg);
+        tile.setClipToOutline(true);
+
         ImageView image = new ImageView(activity);
         image.setScaleType(ImageView.ScaleType.CENTER_CROP);
         if (preview != null) image.setImageBitmap(preview);
-        else image.setImageResource(R.drawable.ic_video);
-        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-1, -1);
-        int inset = dp(activity, sticker ? 5 : 4);
-        p.setMargins(inset, inset, inset, inset);
-        tile.addView(image, p);
-        if (sticker) {
-            View border = new View(activity);
-            GradientDrawable stroke = round(Color.TRANSPARENT, dp(activity, 18));
-            stroke.setStroke(dp(activity, 3), Color.WHITE);
-            border.setBackground(stroke);
-            tile.addView(border, new FrameLayout.LayoutParams(-1, -1));
+        FrameLayout.LayoutParams imageParams = new FrameLayout.LayoutParams(-1, -1);
+        imageParams.setMargins(dp(activity, 4), dp(activity, 4), dp(activity, 4), dp(activity, 20));
+        tile.addView(image, imageParams);
+
+        View shade = new View(activity);
+        shade.setBackground(new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Color.TRANSPARENT, Color.argb(190, 0, 0, 0)}));
+        tile.addView(shade, imageParams);
+
+        TextView play = text(activity, "▶", 20, Color.WHITE, true);
+        play.setGravity(Gravity.CENTER);
+        play.setBackground(round(Color.argb(165, 5, 20, 18), dp(activity, 99)));
+        FrameLayout.LayoutParams playParams = new FrameLayout.LayoutParams(
+                dp(activity, 42), dp(activity, 42), Gravity.CENTER);
+        tile.addView(play, playParams);
+
+        LinearLayout filmstrip = new LinearLayout(activity);
+        filmstrip.setOrientation(LinearLayout.HORIZONTAL);
+        filmstrip.setGravity(Gravity.CENTER_VERTICAL);
+        filmstrip.setBackgroundColor(Color.rgb(4, 12, 14));
+        FrameLayout.LayoutParams stripParams = new FrameLayout.LayoutParams(
+                -1, dp(activity, 20), Gravity.BOTTOM);
+        tile.addView(filmstrip, stripParams);
+        for (int i = 0; i < 5; i++) {
+            View frame = new View(activity);
+            GradientDrawable frameBg = round(i == 2 ? GREEN : Color.rgb(93, 122, 112), dp(activity, 3));
+            frame.setBackground(frameBg);
+            LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(0, dp(activity, 5), 1f);
+            fp.setMargins(dp(activity, 3), 0, dp(activity, 3), 0);
+            filmstrip.addView(frame, fp);
         }
+        return tile;
+    }
+
+    private FrameLayout makeStickerTile(Activity activity, Bitmap preview) {
+        FrameLayout tile = new FrameLayout(activity);
+        tile.setBackground(round(Color.WHITE, dp(activity, 18)));
+        tile.setElevation(dp(activity, 10));
+        View checker = new View(activity);
+        checker.setBackground(new CheckerboardDrawable());
+        FrameLayout.LayoutParams checkerParams = new FrameLayout.LayoutParams(-1, -1);
+        checkerParams.setMargins(dp(activity, 4), dp(activity, 4), dp(activity, 4), dp(activity, 4));
+        tile.addView(checker, checkerParams);
+
+        ImageView image = new ImageView(activity);
+        image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        if (preview != null) image.setImageBitmap(preview);
+        FrameLayout.LayoutParams imageParams = new FrameLayout.LayoutParams(-1, -1);
+        int inset = dp(activity, 7);
+        imageParams.setMargins(inset, inset, inset, inset);
+        tile.addView(image, imageParams);
+
+        View border = new View(activity);
+        GradientDrawable stroke = round(Color.TRANSPARENT, dp(activity, 18));
+        stroke.setStroke(dp(activity, 3), GREEN);
+        border.setBackground(stroke);
+        tile.addView(border, new FrameLayout.LayoutParams(-1, -1));
         return tile;
     }
 
@@ -228,12 +268,12 @@ final class GsoStudioProgress {
         if (detail == null) return;
         detail.setText(message);
         String lower = message == null ? "" : message.toLowerCase(java.util.Locale.ROOT);
-        if (lower.contains("quadro") || lower.contains("gerando")) {
-            stage.setText("TRANSFORMANDO O QUADRO INTEIRO");
+        if (lower.contains("quadro") || lower.contains("vídeo") || lower.contains("video")) {
+            stage.setText("TRANSFORMANDO O VÍDEO EM QUADROS");
         } else if (lower.contains("som") || lower.contains("áudio")) {
-            stage.setText("PREPARANDO ÁUDIO ORIGINAL");
+            stage.setText("PREPARANDO O ÁUDIO ORIGINAL");
         } else if (lower.contains("figurinha") || lower.contains("final")) {
-            stage.setText("FINALIZANDO SUA FIGURINHA");
+            stage.setText("FINALIZANDO A FIGURINHA");
         } else {
             stage.setText("PROCESSANDO SUA CRIAÇÃO");
         }
@@ -302,7 +342,6 @@ final class GsoStudioProgress {
         return (int) (value * a.getResources().getDisplayMetrics().density + .5f);
     }
 
-    /** Xadrez leve para indicar a área externa da figurinha quadrada. */
     private static final class CheckerboardDrawable extends Drawable {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         @Override public void draw(Canvas canvas) {
@@ -311,7 +350,7 @@ final class GsoStudioProgress {
             for (int y = b.top; y < b.bottom; y += cell) {
                 for (int x = b.left; x < b.right; x += cell) {
                     paint.setColor((((x - b.left) / cell + (y - b.top) / cell) % 2 == 0)
-                            ? Color.rgb(236, 232, 244) : Color.rgb(196, 188, 210));
+                            ? Color.rgb(236, 242, 239) : Color.rgb(203, 218, 211));
                     canvas.drawRect(x, y, Math.min(x + cell, b.right),
                             Math.min(y + cell, b.bottom), paint);
                 }
