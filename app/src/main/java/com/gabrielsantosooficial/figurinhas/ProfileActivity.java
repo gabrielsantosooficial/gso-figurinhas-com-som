@@ -118,7 +118,7 @@ public class ProfileActivity extends AddStickerPackActivity {
         boolean hasAudio = !item.optString("audioUrl", "").isEmpty()
                 && !"null".equals(item.optString("audioUrl"));
         card.addView(Ui.chip(this, isPublic ? "PÚBLICA" : "PRIVADA · SÓ VOCÊ",
-                isPublic ? Ui.MINT : Ui.PANEL, isPublic ? Ui.GREEN_DARK : Ui.MUTED));
+                isPublic ? Ui.MINT : Color.parseColor("#EEF1F0"), isPublic ? Ui.GREEN_DARK : Ui.MUTED));
         if (hasAudio) {
             TextView sound = Ui.text(this, "Inclui áudio", 12, Ui.MUTED, false);
             sound.setPadding(0, Ui.dp(this, 5), 0, 0);
