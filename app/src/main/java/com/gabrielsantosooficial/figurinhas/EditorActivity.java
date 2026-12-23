@@ -11,6 +11,7 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -65,11 +66,11 @@ public class EditorActivity extends AddStickerPackActivity {
         PackStore.migratePersonalPacks(this);
 
         scroll = new ScrollView(this);
-        scroll.setBackgroundColor(Ui.BG);
+        scroll.setBackgroundColor(EditorUi.BG);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(this, 18);
-        content.setPadding(pad, Ui.dp(this, 18), pad, Ui.dp(this, 28));
+        int pad = EditorUi.dp(this, 18);
+        content.setPadding(pad, EditorUi.dp(this, 18), pad, EditorUi.dp(this, 28));
         scroll.addView(content);
         setContentView(scroll);
         render();
@@ -106,18 +107,18 @@ public class EditorActivity extends AddStickerPackActivity {
         content.removeAllViews();
         scroll.scrollTo(0, 0);
 
-        LinearLayout header = Ui.card(this);
+        LinearLayout header = EditorUi.card(this);
         LinearLayout headerRow = new LinearLayout(this);
         headerRow.setOrientation(LinearLayout.HORIZONTAL);
         headerRow.setGravity(Gravity.CENTER_VERTICAL);
-        headerRow.addView(Ui.circlePhoto(this, 46));
+        headerRow.addView(EditorUi.circlePhoto(this, 46));
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
-        texts.setPadding(Ui.dp(this, 12), 0, 0, 0);
-        texts.addView(Ui.text(this, "Criar figurinha", 19, Ui.INK, true));
+        texts.setPadding(EditorUi.dp(this, 12), 0, 0, 0);
+        texts.addView(EditorUi.text(this, "Criar figurinha", 19, EditorUi.INK, true));
         String[] stepNames = {"formato", "mídia", "trecho", "pronta"};
-        TextView sub = Ui.text(this, step + " de 4 · " + stepNames[step - 1],
-                13, Ui.MUTED, false);
+        TextView sub = EditorUi.text(this, step + " de 4 · " + stepNames[step - 1],
+                13, EditorUi.MUTED, false);
         texts.addView(sub);
         headerRow.addView(texts);
         header.addView(headerRow);
@@ -125,14 +126,14 @@ public class EditorActivity extends AddStickerPackActivity {
 
         LinearLayout progress = new LinearLayout(this);
         progress.setOrientation(LinearLayout.HORIZONTAL);
-        progress.setPadding(0, Ui.dp(this, 14), 0, Ui.dp(this, 6));
+        progress.setPadding(0, EditorUi.dp(this, 14), 0, EditorUi.dp(this, 6));
         for (int i = 1; i <= 4; i++) {
             View bar = new View(this);
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, Ui.dp(this, 6), 1f);
-            p.leftMargin = Ui.dp(this, 3);
-            p.rightMargin = Ui.dp(this, 3);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, EditorUi.dp(this, 6), 1f);
+            p.leftMargin = EditorUi.dp(this, 3);
+            p.rightMargin = EditorUi.dp(this, 3);
             bar.setLayoutParams(p);
-            bar.setBackground(Ui.rounded(i <= step ? Ui.GREEN : Ui.LINE, 999, this));
+            bar.setBackground(EditorUi.rounded(i <= step ? EditorUi.GREEN : EditorUi.LINE, 999, this));
             progress.addView(bar);
         }
         content.addView(progress);
@@ -144,11 +145,11 @@ public class EditorActivity extends AddStickerPackActivity {
     }
 
     private void addTitle(String title, String subtitle) {
-        TextView t = Ui.text(this, title, 27, Ui.INK, true);
-        t.setPadding(0, Ui.dp(this, 14), 0, 0);
+        TextView t = EditorUi.text(this, title, 27, EditorUi.INK, true);
+        t.setPadding(0, EditorUi.dp(this, 14), 0, 0);
         content.addView(t);
-        TextView s = Ui.text(this, subtitle, 15, Ui.MUTED, false);
-        s.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 8));
+        TextView s = EditorUi.text(this, subtitle, 15, EditorUi.MUTED, false);
+        s.setPadding(0, EditorUi.dp(this, 6), 0, EditorUi.dp(this, 8));
         content.addView(s);
     }
 
@@ -160,7 +161,7 @@ public class EditorActivity extends AddStickerPackActivity {
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setLayoutParams(Ui.matchWrap(this, 10));
+        row.setLayoutParams(EditorUi.matchWrap(this, 10));
         row.addView(formatCard(FORMAT_STATIC, R.drawable.ic_image,
                 "Estática", "Foto ou ilustração"));
         row.addView(formatCard(FORMAT_ANIMATED, R.drawable.ic_play,
@@ -169,30 +170,30 @@ public class EditorActivity extends AddStickerPackActivity {
                 "Com som", "Vídeo com som · até 10s"));
         content.addView(row);
 
-        LinearLayout card = Ui.card(this);
-        card.setLayoutParams(Ui.matchWrap(this, 18));
-        TextView label = Ui.text(this, format == FORMAT_STATIC
+        LinearLayout card = EditorUi.card(this);
+        card.setLayoutParams(EditorUi.matchWrap(this, 18));
+        TextView label = EditorUi.text(this, format == FORMAT_STATIC
                         ? "Da sua galeria" : "No seu pacote · até 10 s",
-                14, Ui.MUTED, true);
+                14, EditorUi.MUTED, true);
         card.addView(label);
 
-        Button main = Ui.primary(this, format == FORMAT_SOUND
+        Button main = EditorUi.primary(this, format == FORMAT_SOUND
                 ? "Vídeo com som" : format == FORMAT_ANIMATED
                 ? "Vídeo animado" : "Escolher foto");
-        main.setLayoutParams(Ui.matchWrap(this, 12));
+        main.setLayoutParams(EditorUi.matchWrap(this, 12));
         main.setCompoundDrawablesWithIntrinsicBounds(
                 format == FORMAT_STATIC ? R.drawable.ic_image : R.drawable.ic_video,
                 0, 0, 0);
-        main.setCompoundDrawablePadding(Ui.dp(this, 8));
+        main.setCompoundDrawablePadding(EditorUi.dp(this, 8));
         main.setOnClickListener(v -> pickMedia());
         card.addView(main);
 
-        TextView note = Ui.text(this,
+        TextView note = EditorUi.text(this,
                 "Sua figurinha entra no pacote \"" + PackStore.PACK_NAME
                         + "\", que já nasce com as oficiais — uma só já sobe "
                         + "ao WhatsApp.",
-                13, Ui.MUTED, false);
-        note.setPadding(0, Ui.dp(this, 12), 0, 0);
+                13, EditorUi.MUTED, false);
+        note.setPadding(0, EditorUi.dp(this, 12), 0, 0);
         card.addView(note);
         content.addView(card);
     }
@@ -202,25 +203,25 @@ public class EditorActivity extends AddStickerPackActivity {
         card.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        p.leftMargin = Ui.dp(this, 4);
-        p.rightMargin = Ui.dp(this, 4);
+        p.leftMargin = EditorUi.dp(this, 4);
+        p.rightMargin = EditorUi.dp(this, 4);
         card.setLayoutParams(p);
         boolean selected = format == value;
         android.graphics.drawable.GradientDrawable bg =
-                Ui.rounded(Ui.MINT, 24, this);
-        if (selected) bg.setStroke(Ui.dp(this, 2), Ui.GREEN);
+                EditorUi.rounded(EditorUi.MINT, 24, this);
+        if (selected) bg.setStroke(EditorUi.dp(this, 2), EditorUi.GREEN);
         card.setBackground(bg);
-        card.setElevation(Ui.dp(this, 2));
-        int pad = Ui.dp(this, 14);
+        card.setElevation(EditorUi.dp(this, 2));
+        int pad = EditorUi.dp(this, 14);
         card.setPadding(pad, pad, pad, pad);
-        card.setMinimumHeight(Ui.dp(this, 150));
+        card.setMinimumHeight(EditorUi.dp(this, 150));
 
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         TextView badge = new TextView(this);
-        int s = Ui.dp(this, 44);
+        int s = EditorUi.dp(this, 44);
         badge.setLayoutParams(new LinearLayout.LayoutParams(s, s));
-        badge.setBackground(Ui.rounded(Color.WHITE, 14, this));
+        badge.setBackground(EditorUi.rounded(Color.WHITE, 14, this));
         badge.setCompoundDrawablesWithIntrinsicBounds(icon, 0, 0, 0);
         badge.setGravity(Gravity.CENTER);
         top.addView(badge);
@@ -228,20 +229,20 @@ public class EditorActivity extends AddStickerPackActivity {
         spacer.setLayoutParams(new LinearLayout.LayoutParams(0, 1, 1f));
         top.addView(spacer);
         TextView radio = new TextView(this);
-        int r = Ui.dp(this, 24);
+        int r = EditorUi.dp(this, 24);
         radio.setLayoutParams(new LinearLayout.LayoutParams(r, r));
         android.graphics.drawable.GradientDrawable circle =
-                Ui.rounded(selected ? Ui.GREEN : Color.TRANSPARENT, 999, this);
-        circle.setStroke(Ui.dp(this, 2), selected ? Ui.GREEN : Ui.MUTED);
+                EditorUi.rounded(selected ? EditorUi.GREEN : Color.TRANSPARENT, 999, this);
+        circle.setStroke(EditorUi.dp(this, 2), selected ? EditorUi.GREEN : EditorUi.MUTED);
         radio.setBackground(circle);
         top.addView(radio);
         card.addView(top);
 
-        TextView t = Ui.text(this, title, 17, Ui.INK, true);
-        t.setPadding(0, Ui.dp(this, 16), 0, 0);
+        TextView t = EditorUi.text(this, title, 17, EditorUi.INK, true);
+        t.setPadding(0, EditorUi.dp(this, 16), 0, 0);
         card.addView(t);
-        TextView b = Ui.text(this, body, 13, Ui.MUTED, false);
-        b.setPadding(0, Ui.dp(this, 4), 0, 0);
+        TextView b = EditorUi.text(this, body, 13, EditorUi.MUTED, false);
+        b.setPadding(0, EditorUi.dp(this, 4), 0, 0);
         card.addView(b);
 
         card.setOnClickListener(v -> {
@@ -350,8 +351,8 @@ public class EditorActivity extends AddStickerPackActivity {
                 "Arraste para mover e use a pinça para dar zoom. "
                         + "É esse quadrado que vira a figurinha.");
 
-        LinearLayout card = Ui.card(this);
-        card.setLayoutParams(Ui.matchWrap(this, 10));
+        LinearLayout card = EditorUi.card(this);
+        card.setLayoutParams(EditorUi.matchWrap(this, 10));
         cropView = new CropView(this);
         cropView.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -362,15 +363,97 @@ public class EditorActivity extends AddStickerPackActivity {
             cropView.post(() -> cropView.setBitmap(previewBitmap, false));
         }
 
-        Button change = Ui.outline(this, format == FORMAT_STATIC
+        LinearLayout layerPanel = EditorUi.card(this);
+        layerPanel.setLayoutParams(EditorUi.matchWrap(this, 14));
+        TextView layerTitle = EditorUi.text(this, "ELEMENTOS DA FIGURINHA", 11,
+                EditorUi.GREEN_DARK, true);
+        layerTitle.setLetterSpacing(.12f);
+        layerPanel.addView(layerTitle);
+        TextView layerHint = EditorUi.text(this,
+                "Adicione texto e posicione livremente. Arraste para mover e use dois dedos para redimensionar.",
+                13, EditorUi.MUTED, false);
+        layerHint.setPadding(0, EditorUi.dp(this, 6), 0, EditorUi.dp(this, 12));
+        layerPanel.addView(layerHint);
+        LinearLayout addRow = new LinearLayout(this);
+        addRow.setOrientation(LinearLayout.HORIZONTAL);
+        addRow.setGravity(Gravity.CENTER_VERTICAL);
+        EditText layerInput = new EditText(this);
+        layerInput.setSingleLine(true);
+        layerInput.setTextColor(EditorUi.INK);
+        layerInput.setHintTextColor(EditorUi.MUTED);
+        layerInput.setHint("Digite seu texto");
+        layerInput.setTextSize(14);
+        layerInput.setPadding(EditorUi.dp(this, 14), 0, EditorUi.dp(this, 10), 0);
+        layerInput.setBackground(EditorUi.rounded(Color.rgb(31, 25, 49), 14, this));
+        LinearLayout.LayoutParams inputParams = new LinearLayout.LayoutParams(0,
+                EditorUi.dp(this, 50), 1f);
+        inputParams.rightMargin = EditorUi.dp(this, 8);
+        addRow.addView(layerInput, inputParams);
+        Button addText = EditorUi.primary(this, "Adicionar");
+        addText.setMinHeight(EditorUi.dp(this, 50));
+        addText.setTextSize(13);
+        addText.setPadding(EditorUi.dp(this, 12), 0, EditorUi.dp(this, 12), 0);
+        addRow.addView(addText);
+        addText.setOnClickListener(v -> {
+            String value = layerInput.getText() == null ? "" : layerInput.getText().toString().trim();
+            if (value.isEmpty()) {
+                Sheets.banner(this, "Digite um texto antes de adicionar.");
+                return;
+            }
+            if (cropView.overlays.size() >= 12) {
+                Sheets.banner(this, "Limite de 12 elementos por figurinha.");
+                return;
+            }
+            Overlay overlay = new Overlay(value, false);
+            overlay.color = Color.WHITE;
+            cropView.addOverlay(overlay);
+            layerInput.setText("");
+        });
+        layerPanel.addView(addRow);
+
+        LinearLayout layerActions = new LinearLayout(this);
+        layerActions.setOrientation(LinearLayout.HORIZONTAL);
+        layerActions.setPadding(0, EditorUi.dp(this, 10), 0, 0);
+        Button rotateLeft = EditorUi.outline(this, "Girar −15°");
+        Button rotateRight = EditorUi.outline(this, "Girar +15°");
+        Button removeLayer = EditorUi.outline(this, "Remover");
+        for (Button action : new Button[]{rotateLeft, rotateRight, removeLayer}) {
+            LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(0,
+                    EditorUi.dp(this, 44), 1f);
+            actionParams.leftMargin = EditorUi.dp(this, 3);
+            actionParams.rightMargin = EditorUi.dp(this, 3);
+            layerActions.addView(action, actionParams);
+            action.setTextSize(11);
+            action.setPadding(EditorUi.dp(this, 3), 0, EditorUi.dp(this, 3), 0);
+        }
+        rotateLeft.setOnClickListener(v -> {
+            if (cropView.selected != null) {
+                cropView.selected.rotation -= 15f;
+                cropView.invalidate();
+            } else Sheets.banner(this, "Selecione um texto na prévia.");
+        });
+        rotateRight.setOnClickListener(v -> {
+            if (cropView.selected != null) {
+                cropView.selected.rotation += 15f;
+                cropView.invalidate();
+            } else Sheets.banner(this, "Selecione um texto na prévia.");
+        });
+        removeLayer.setOnClickListener(v -> {
+            if (cropView.selected != null) cropView.removeSelected();
+            else Sheets.banner(this, "Selecione um texto na prévia.");
+        });
+        layerPanel.addView(layerActions);
+        content.addView(layerPanel);
+
+        Button change = EditorUi.outline(this, format == FORMAT_STATIC
                 ? "Trocar foto" : "Trocar vídeo");
-        change.setLayoutParams(Ui.matchWrap(this, 16));
+        change.setLayoutParams(EditorUi.matchWrap(this, 16));
         change.setOnClickListener(v -> pickMedia());
         content.addView(change);
 
-        Button next = Ui.primary(this, format == FORMAT_STATIC
+        Button next = EditorUi.primary(this, format == FORMAT_STATIC
                 ? "Continuar" : "Escolher o trecho");
-        next.setLayoutParams(Ui.matchWrap(this, 12));
+        next.setLayoutParams(EditorUi.matchWrap(this, 12));
         next.setOnClickListener(v -> {
             if (cropView != null) savedMatrix = cropView.getMatrixFor512();
             if (format == FORMAT_STATIC) {
@@ -392,18 +475,18 @@ public class EditorActivity extends AddStickerPackActivity {
 
         LinearLayout dark = new LinearLayout(this);
         dark.setOrientation(LinearLayout.VERTICAL);
-        dark.setBackground(Ui.rounded(Ui.DARK, 28, this));
-        dark.setElevation(Ui.dp(this, 4));
-        int p = Ui.dp(this, 18);
+        dark.setBackground(EditorUi.rounded(EditorUi.DARK, 28, this));
+        dark.setElevation(EditorUi.dp(this, 4));
+        int p = EditorUi.dp(this, 18);
         dark.setPadding(p, p, p, p);
-        dark.setLayoutParams(Ui.matchWrap(this, 10));
+        dark.setLayoutParams(EditorUi.matchWrap(this, 10));
 
-        trimInfo = Ui.text(this, "", 15, Color.parseColor("#C8E6D5"), true);
+        trimInfo = EditorUi.text(this, "", 15, Color.parseColor("#C8E6D5"), true);
         trimInfo.setGravity(Gravity.CENTER);
         dark.addView(trimInfo);
 
         trimView = new TrimView(this);
-        trimView.setLayoutParams(Ui.matchWrap(this, 14));
+        trimView.setLayoutParams(EditorUi.matchWrap(this, 14));
         trimView.setListener((startMs, endMs, finished) -> {
             updateTrimInfo(startMs, endMs);
             if (finished) updatePreviewFrame(startMs);
@@ -412,13 +495,13 @@ public class EditorActivity extends AddStickerPackActivity {
 
         LinearLayout durations = new LinearLayout(this);
         durations.setOrientation(LinearLayout.HORIZONTAL);
-        durations.setPadding(0, Ui.dp(this, 16), 0, 0);
+        durations.setPadding(0, EditorUi.dp(this, 16), 0, 0);
         for (long seconds : new long[]{3, 5, 10}) {
-            Button b = Ui.outline(this, seconds + " s");
+            Button b = EditorUi.outline(this, seconds + " s");
             LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0,
                     LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-            bp.leftMargin = Ui.dp(this, 4);
-            bp.rightMargin = Ui.dp(this, 4);
+            bp.leftMargin = EditorUi.dp(this, 4);
+            bp.rightMargin = EditorUi.dp(this, 4);
             b.setLayoutParams(bp);
             b.setOnClickListener(v -> trimView.setWindowLength(seconds * 1000L));
             durations.addView(b);
@@ -428,10 +511,10 @@ public class EditorActivity extends AddStickerPackActivity {
         LinearLayout fine = new LinearLayout(this);
         fine.setOrientation(LinearLayout.HORIZONTAL);
         fine.setGravity(Gravity.CENTER_VERTICAL);
-        fine.setPadding(0, Ui.dp(this, 12), 0, 0);
+        fine.setPadding(0, EditorUi.dp(this, 12), 0, 0);
         fine.addView(fineButton("−", () ->
                 trimView.setRange(trimView.getStartMs() - 100, trimView.getEndMs())));
-        TextView startLabel = Ui.text(this, "Início", 14, Color.WHITE, true);
+        TextView startLabel = EditorUi.text(this, "Início", 14, Color.WHITE, true);
         startLabel.setGravity(Gravity.CENTER);
         startLabel.setLayoutParams(new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -440,7 +523,7 @@ public class EditorActivity extends AddStickerPackActivity {
                 trimView.setRange(trimView.getStartMs() + 100, trimView.getEndMs())));
         fine.addView(fineButton("−", () ->
                 trimView.setRange(trimView.getStartMs(), trimView.getEndMs() - 100)));
-        TextView endLabel = Ui.text(this, "Fim", 14, Color.WHITE, true);
+        TextView endLabel = EditorUi.text(this, "Fim", 14, Color.WHITE, true);
         endLabel.setGravity(Gravity.CENTER);
         endLabel.setLayoutParams(new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -452,15 +535,15 @@ public class EditorActivity extends AddStickerPackActivity {
 
         trimView.post(() -> trimView.setVideo(durationMs, thumbs));
 
-        LinearLayout soundCard = Ui.card(this);
-        soundCard.setLayoutParams(Ui.matchWrap(this, 16));
+        LinearLayout soundCard = EditorUi.card(this);
+        soundCard.setLayoutParams(EditorUi.matchWrap(this, 16));
         LinearLayout soundRow = new LinearLayout(this);
         soundRow.setOrientation(LinearLayout.HORIZONTAL);
         soundRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView badge = new TextView(this);
-        int s = Ui.dp(this, 48);
+        int s = EditorUi.dp(this, 48);
         badge.setLayoutParams(new LinearLayout.LayoutParams(s, s));
-        badge.setBackground(Ui.rounded(Ui.MINT, 16, this));
+        badge.setBackground(EditorUi.rounded(EditorUi.MINT, 16, this));
         badge.setCompoundDrawablesWithIntrinsicBounds(
                 format == FORMAT_SOUND ? R.drawable.ic_sound : R.drawable.ic_play,
                 0, 0, 0);
@@ -468,32 +551,32 @@ public class EditorActivity extends AddStickerPackActivity {
         soundRow.addView(badge);
         LinearLayout soundTexts = new LinearLayout(this);
         soundTexts.setOrientation(LinearLayout.VERTICAL);
-        soundTexts.setPadding(Ui.dp(this, 14), 0, 0, 0);
-        soundTexts.addView(Ui.text(this,
-                format == FORMAT_SOUND ? "Com som" : "Sem som", 16, Ui.INK, true));
-        TextView soundBody = Ui.text(this, format == FORMAT_SOUND
+        soundTexts.setPadding(EditorUi.dp(this, 14), 0, 0, 0);
+        soundTexts.addView(EditorUi.text(this,
+                format == FORMAT_SOUND ? "Com som" : "Sem som", 16, EditorUi.INK, true));
+        TextView soundBody = EditorUi.text(this, format == FORMAT_SOUND
                         ? "O som deste trecho vai junto da figurinha. O vídeo precisa ter som."
                         : "A figurinha anima, mas não toca som.",
-                14, Ui.MUTED, false);
-        soundBody.setPadding(0, Ui.dp(this, 2), 0, 0);
+                14, EditorUi.MUTED, false);
+        soundBody.setPadding(0, EditorUi.dp(this, 2), 0, 0);
         soundTexts.addView(soundBody);
         soundRow.addView(soundTexts);
         soundCard.addView(soundRow);
         content.addView(soundCard);
 
-        Button use = Ui.primary(this, "Usar este trecho");
-        use.setLayoutParams(Ui.matchWrap(this, 18));
+        Button use = EditorUi.primary(this, "Usar este trecho");
+        use.setLayoutParams(EditorUi.matchWrap(this, 18));
         use.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_check, 0, 0, 0);
-        use.setCompoundDrawablePadding(Ui.dp(this, 8));
+        use.setCompoundDrawablePadding(EditorUi.dp(this, 8));
         use.setOnClickListener(v -> generate());
         content.addView(use);
     }
 
     private Button fineButton(String label, Runnable action) {
-        Button b = Ui.outline(this, label);
-        b.setMinHeight(Ui.dp(this, 48));
+        Button b = EditorUi.outline(this, label);
+        b.setMinHeight(EditorUi.dp(this, 48));
         b.setTextSize(18);
-        b.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 54),
+        b.setLayoutParams(new LinearLayout.LayoutParams(EditorUi.dp(this, 54),
                 LinearLayout.LayoutParams.WRAP_CONTENT));
         b.setOnClickListener(v -> action.run());
         return b;
@@ -546,8 +629,10 @@ public class EditorActivity extends AddStickerPackActivity {
         final boolean animated = format != FORMAT_STATIC;
         final Uri uri = mediaUri;
         final Bitmap photo = previewBitmap;
+        final List<Overlay> overlays = cropView != null
+                ? new ArrayList<>(cropView.overlays) : new ArrayList<>();
 
-        Sheets.Progress dialog = Sheets.progress(this, "Gerando sua figurinha", "Preparando…");
+        GsoStudioProgress dialog = new GsoStudioProgress(this, "Gerando sua figurinha", "Preparando…", photo, uri);
         new Thread(() -> {
             try {
                 File tmpDir = new File(getCacheDir(), "gerando");
@@ -558,13 +643,13 @@ public class EditorActivity extends AddStickerPackActivity {
                 File sound = null;
                 if (animated) {
                     sound = MediaConverter.createAnimatedSticker(this, uri,
-                            startMs, endMs, matrix, webp,
+                            startMs, endMs, matrix, overlays, webp,
                             new File(tmpDir, "som"),
                             message -> runOnUiThread(() -> dialog.setMessage(message)));
                     if (!withSound) sound = null;
                 } else {
                     runOnUiThread(() -> dialog.setMessage("Gerando a figurinha…"));
-                    MediaConverter.createStaticSticker(photo, matrix, webp);
+                    MediaConverter.createStaticSticker(photo, matrix, overlays, webp);
                 }
                 boolean soundMissing = withSound && sound == null;
 
@@ -633,21 +718,21 @@ public class EditorActivity extends AddStickerPackActivity {
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
         android.graphics.drawable.GradientDrawable bg =
-                Ui.rounded(selected ? Ui.MINT : android.graphics.Color.WHITE, 20, this);
-        bg.setStroke(Ui.dp(this, selected ? 2 : 1),
-                selected ? Ui.GREEN : Ui.LINE);
+                EditorUi.rounded(selected ? EditorUi.MINT : android.graphics.Color.WHITE, 20, this);
+        bg.setStroke(EditorUi.dp(this, selected ? 2 : 1),
+                selected ? EditorUi.GREEN : EditorUi.LINE);
         card.setBackground(bg);
-        card.setElevation(Ui.dp(this, 1));
-        int pad = Ui.dp(this, 16);
+        card.setElevation(EditorUi.dp(this, 1));
+        int pad = EditorUi.dp(this, 16);
         card.setPadding(pad, pad, pad, pad);
-        card.setLayoutParams(Ui.matchWrap(this, 10));
+        card.setLayoutParams(EditorUi.matchWrap(this, 10));
 
         TextView radio = new TextView(this);
-        int s = Ui.dp(this, 26);
+        int s = EditorUi.dp(this, 26);
         radio.setLayoutParams(new LinearLayout.LayoutParams(s, s));
         android.graphics.drawable.GradientDrawable circle =
-                Ui.rounded(selected ? Ui.GREEN : android.graphics.Color.WHITE, 999, this);
-        circle.setStroke(Ui.dp(this, 2), selected ? Ui.GREEN : Ui.MUTED);
+                EditorUi.rounded(selected ? EditorUi.GREEN : android.graphics.Color.WHITE, 999, this);
+        circle.setStroke(EditorUi.dp(this, 2), selected ? EditorUi.GREEN : EditorUi.MUTED);
         radio.setBackground(circle);
         if (selected) {
             radio.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_check, 0, 0, 0);
@@ -657,10 +742,10 @@ public class EditorActivity extends AddStickerPackActivity {
 
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
-        texts.setPadding(Ui.dp(this, 14), 0, 0, 0);
-        texts.addView(Ui.text(this, title, 16, Ui.INK, true));
-        TextView b = Ui.text(this, body, 13, Ui.MUTED, false);
-        b.setPadding(0, Ui.dp(this, 3), 0, 0);
+        texts.setPadding(EditorUi.dp(this, 14), 0, 0, 0);
+        texts.addView(EditorUi.text(this, title, 16, EditorUi.INK, true));
+        TextView b = EditorUi.text(this, body, 13, EditorUi.MUTED, false);
+        b.setPadding(0, EditorUi.dp(this, 3), 0, 0);
         texts.addView(b);
         card.addView(texts);
 
@@ -677,51 +762,51 @@ public class EditorActivity extends AddStickerPackActivity {
         addTitle("Sua figurinha está pronta!",
                 "Escolha onde ela fica e adicione ao WhatsApp.");
 
-        LinearLayout card = Ui.card(this);
-        card.setLayoutParams(Ui.matchWrap(this, 10));
+        LinearLayout card = EditorUi.card(this);
+        card.setLayoutParams(EditorUi.matchWrap(this, 10));
         card.setGravity(Gravity.CENTER_HORIZONTAL);
         if (generatedRef != null && generatedRef.pack.getStickers() != null
                 && !generatedRef.pack.getStickers().isEmpty()) {
             List<Sticker> stickers = generatedRef.pack.getStickers();
             Sticker last = stickers.get(stickers.size() - 1);
-            card.addView(Ui.thumb(this, generatedRef, last, 180));
-            TextView label = Ui.text(this, Ui.stickerLabel(last), 15, Ui.INK, true);
+            card.addView(EditorUi.thumb(this, generatedRef, last, 180));
+            TextView label = EditorUi.text(this, EditorUi.stickerLabel(last), 15, EditorUi.INK, true);
             label.setGravity(Gravity.CENTER);
-            label.setPadding(0, Ui.dp(this, 12), 0, 0);
+            label.setPadding(0, EditorUi.dp(this, 12), 0, 0);
             card.addView(label);
             if (generatedHasSound) {
-                TextView chip = Ui.chip(this, "COM SOM", Ui.MINT, Ui.GREEN_DARK);
+                TextView chip = EditorUi.chip(this, "COM SOM", EditorUi.MINT, EditorUi.GREEN_DARK);
                 LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT);
-                cp.topMargin = Ui.dp(this, 8);
+                cp.topMargin = EditorUi.dp(this, 8);
                 cp.gravity = Gravity.CENTER_HORIZONTAL;
                 chip.setLayoutParams(cp);
                 card.addView(chip);
             }
         }
         if (generatedSoundMissing) {
-            TextView warn = Ui.text(this,
+            TextView warn = EditorUi.text(this,
                     "Atenção: desta vez o som NÃO foi junto. Motivo: "
                             + MediaConverter.lastSoundDiagnostic
                             + " A figurinha entrou sem som, e o pacote "
                             + "continua válido para o WhatsApp.",
-                    14, Ui.RED, true);
+                    14, EditorUi.RED, true);
             warn.setGravity(Gravity.CENTER);
-            warn.setPadding(0, Ui.dp(this, 12), 0, 0);
+            warn.setPadding(0, EditorUi.dp(this, 12), 0, 0);
             card.addView(warn);
         }
-        TextView pack = Ui.text(this, "Pacote: " + PackStore.PACK_NAME,
-                13, Ui.MUTED, false);
+        TextView pack = EditorUi.text(this, "Pacote: " + PackStore.PACK_NAME,
+                13, EditorUi.MUTED, false);
         pack.setGravity(Gravity.CENTER);
-        pack.setPadding(0, Ui.dp(this, 12), 0, 0);
+        pack.setPadding(0, EditorUi.dp(this, 12), 0, 0);
         card.addView(pack);
         content.addView(card);
 
         // Escolha dele: no app também, ou só no WhatsApp.
-        TextView choiceTitle = Ui.text(this, "Onde salvar esta figurinha?",
-                16, Ui.INK, true);
-        choiceTitle.setPadding(0, Ui.dp(this, 20), 0, Ui.dp(this, 4));
+        TextView choiceTitle = EditorUi.text(this, "Onde salvar esta figurinha?",
+                16, EditorUi.INK, true);
+        choiceTitle.setPadding(0, EditorUi.dp(this, 20), 0, EditorUi.dp(this, 4));
         content.addView(choiceTitle);
         content.addView(choiceCard(false, "No app e no WhatsApp",
                 "Fica em \"Minhas figurinhas\", entra na votação e vai "
@@ -730,10 +815,10 @@ public class EditorActivity extends AddStickerPackActivity {
                 "Vai para o WhatsApp e não aparece nas listas do app. "
                         + "Ela continua no pacote, então não some do WhatsApp."));
 
-        Button add = Ui.primary(this, "Salvar e adicionar ao WhatsApp");
-        add.setLayoutParams(Ui.matchWrap(this, 18));
+        Button add = EditorUi.primary(this, "Salvar e adicionar ao WhatsApp");
+        add.setLayoutParams(EditorUi.matchWrap(this, 18));
         add.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_check, 0, 0, 0);
-        add.setCompoundDrawablePadding(Ui.dp(this, 8));
+        add.setCompoundDrawablePadding(EditorUi.dp(this, 8));
         add.setOnClickListener(v -> {
             if (generatedRef == null) return;
             try {
@@ -753,9 +838,9 @@ public class EditorActivity extends AddStickerPackActivity {
         });
         content.addView(add);
 
-        Button seeList = Ui.outline(this,
+        Button seeList = EditorUi.outline(this,
                 saveOnlyWhatsApp ? "Voltar ao início" : "Ver na minha lista");
-        seeList.setLayoutParams(Ui.matchWrap(this, 12));
+        seeList.setLayoutParams(EditorUi.matchWrap(this, 12));
         seeList.setOnClickListener(v -> {
             Intent home = new Intent(this, HomeActivity.class);
             home.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -765,8 +850,8 @@ public class EditorActivity extends AddStickerPackActivity {
         });
         content.addView(seeList);
 
-        Button another = Ui.outline(this, "Criar outra");
-        another.setLayoutParams(Ui.matchWrap(this, 12));
+        Button another = EditorUi.outline(this, "Criar outra");
+        another.setLayoutParams(EditorUi.matchWrap(this, 12));
         another.setOnClickListener(v -> {
             generated = false;
             generatedRef = null;
