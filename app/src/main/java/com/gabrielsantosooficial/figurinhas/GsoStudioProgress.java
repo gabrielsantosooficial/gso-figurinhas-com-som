@@ -194,10 +194,13 @@ final class GsoStudioProgress {
         FrameLayout tile = new FrameLayout(activity);
         tile.setElevation(dp(activity, sticker ? 10 : 5));
         if (sticker) {
-            tile.setBackground(new CheckerboardDrawable());
-            GradientDrawable border = round(Color.TRANSPARENT, dp(activity, 18));
-            border.setStroke(dp(activity, 3), Color.WHITE);
-            tile.setForeground(border);
+            tile.setBackground(round(Color.WHITE, dp(activity, 18)));
+            View checker = new View(activity);
+            checker.setBackground(new CheckerboardDrawable());
+            FrameLayout.LayoutParams checkerParams = new FrameLayout.LayoutParams(-1, -1);
+            checkerParams.setMargins(dp(activity, 3), dp(activity, 3),
+                    dp(activity, 3), dp(activity, 3));
+            tile.addView(checker, checkerParams);
         } else {
             GradientDrawable border = round(Color.rgb(35, 25, 56), dp(activity, 16));
             border.setStroke(dp(activity, 2), VIOLET);
@@ -211,6 +214,13 @@ final class GsoStudioProgress {
         int inset = dp(activity, sticker ? 5 : 4);
         p.setMargins(inset, inset, inset, inset);
         tile.addView(image, p);
+        if (sticker) {
+            View border = new View(activity);
+            GradientDrawable stroke = round(Color.TRANSPARENT, dp(activity, 18));
+            stroke.setStroke(dp(activity, 3), Color.WHITE);
+            border.setBackground(stroke);
+            tile.addView(border, new FrameLayout.LayoutParams(-1, -1));
+        }
         return tile;
     }
 
