@@ -53,6 +53,26 @@ final class CloudStickerClient {
         }, "gso-cloud-publish").start();
     }
 
+    static void broadcast(Context context, String password, String title, String message,
+                          PublishCallback callback) {
+        new Thread(() -> {
+            try {
+                JSONObject body = new JSONObject();
+                body.put("action", "admin_broadcast");
+                body.put("password", password == null ? "" : password);
+                body.put("title", title == null ? "" : title.trim());
+                body.put("message", message == null ? "" : message.trim());
+                JSONObject response = request("POST", API, body);
+                if (!response.optBoolean("ok"))
+                    throw new IllegalStateException(response.optString("error", "O servidor não confirmou o envio."));
+                if (callback != null) callback.onResult(true, response, "");
+            } catch (Exception e) {
+                if (callback != null) callback.onResult(false, null,
+                        e.getMessage() == null ? "Falha no envio global." : e.getMessage());
+            }
+        }, "gso-admin-broadcast").start();
+    }
+
     static JSONArray list(Context context) throws Exception {
         String url = API + "?deviceId=" + URLEncoder.encode(VoteClient.deviceId(context), "UTF-8") + "&source=app";
         JSONObject response = request("GET", url, null);
