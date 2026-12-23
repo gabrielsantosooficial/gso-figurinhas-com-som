@@ -9,19 +9,19 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Sistema visual original do editor GSO Studio: carvão, violeta e superfícies profundas. */
+/** Design system do editor GSO Studio alinhado ao app principal. */
 final class EditorUi {
-    static final int BG = Color.rgb(9, 8, 18);
-    static final int INK = Color.rgb(247, 244, 255);
-    static final int MUTED = Color.rgb(174, 166, 195);
-    static final int GREEN = Color.rgb(160, 86, 255);
-    static final int GREEN_DARK = Color.rgb(202, 169, 255);
-    static final int GREEN_BRIGHT = Color.rgb(190, 125, 255);
-    static final int DARK = Color.rgb(17, 13, 30);
-    static final int MINT = Color.rgb(29, 21, 48);
-    static final int GOLD = Color.rgb(255, 204, 112);
-    static final int LINE = Color.rgb(62, 47, 88);
-    static final int RED = Color.rgb(255, 112, 143);
+    static final int BG = Color.parseColor("#F4F7F5");
+    static final int INK = Color.parseColor("#0E1F1A");
+    static final int MUTED = Color.parseColor("#5C726C");
+    static final int GREEN = Color.parseColor("#128C7E");
+    static final int GREEN_DARK = Color.parseColor("#075E54");
+    static final int GREEN_BRIGHT = Color.parseColor("#25D366");
+    static final int DARK = Color.parseColor("#0B141A");
+    static final int MINT = Color.parseColor("#E4F6EC");
+    static final int GOLD = Color.parseColor("#FFC93C");
+    static final int LINE = Color.parseColor("#DFE9E4");
+    static final int RED = Color.parseColor("#C62828");
 
     private EditorUi() {}
 
@@ -38,7 +38,7 @@ final class EditorUi {
 
     static GradientDrawable gradient(int c1, int c2, float radiusDp, Context c) {
         GradientDrawable d = new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT, new int[]{c1, c2});
+                GradientDrawable.Orientation.TL_BR, new int[]{c1, c2});
         d.setCornerRadius(dp(c, (int) radiusDp));
         return d;
     }
@@ -56,10 +56,10 @@ final class EditorUi {
     static LinearLayout card(Context c) {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = rounded(Color.rgb(22, 17, 35), 22, c);
+        GradientDrawable bg = rounded(Color.WHITE, 22, c);
         bg.setStroke(dp(c, 1), LINE);
         l.setBackground(bg);
-        l.setElevation(dp(c, 3));
+        l.setElevation(dp(c, 2));
         int p = dp(c, 17);
         l.setPadding(p, p, p, p);
         return l;
@@ -72,10 +72,10 @@ final class EditorUi {
         b.setTextSize(15);
         b.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         b.setAllCaps(false);
-        b.setBackground(gradient(Color.rgb(111, 43, 220),
-                Color.rgb(173, 75, 255), 999, c));
+        b.setBackground(gradient(GREEN_DARK, GREEN, 999, c));
         b.setMinHeight(dp(c, 54));
         b.setPadding(dp(c, 18), dp(c, 10), dp(c, 18), dp(c, 10));
+        b.setStateListAnimator(null);
         return b;
     }
 
@@ -86,11 +86,12 @@ final class EditorUi {
         b.setTextSize(14);
         b.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         b.setAllCaps(false);
-        GradientDrawable d = rounded(Color.rgb(25, 19, 40), 999, c);
+        GradientDrawable d = rounded(Color.WHITE, 999, c);
         d.setStroke(dp(c, 1), LINE);
         b.setBackground(d);
-        b.setMinHeight(dp(c, 50));
+        b.setMinHeight(dp(c, 48));
         b.setPadding(dp(c, 15), dp(c, 9), dp(c, 15), dp(c, 9));
+        b.setStateListAnimator(null);
         return b;
     }
 
