@@ -377,6 +377,20 @@ public class HomeActivity extends AddStickerPackActivity {
         telegramCard.addView(telegramOpen);
         content.addView(telegramCard);
 
+        LinearLayout communityCard = Ui.card(this);
+        communityCard.setLayoutParams(Ui.matchWrap(this, 14));
+        communityCard.addView(Ui.text(this, "Comunidade GSO", 18, Ui.INK, true));
+        TextView communityBody = Ui.text(this,
+                "Descubra figurinhas públicas enviadas pela comunidade. O conteúdo só é baixado quando você decide usar.",
+                14, Ui.MUTED, false);
+        communityBody.setPadding(0, Ui.dp(this, 5), 0, Ui.dp(this, 10));
+        communityCard.addView(communityBody);
+        Button communityOpen = Ui.primary(this, "Explorar figurinhas públicas");
+        communityOpen.setOnClickListener(v ->
+                startActivity(new Intent(this, CommunityActivity.class)));
+        communityCard.addView(communityOpen);
+        content.addView(communityCard);
+
         List<PackStore.PackRef> packs = PackStore.allPacks(this);
         List<PackStore.PackRef> personal = new ArrayList<>();
         for (PackStore.PackRef ref : packs) {
