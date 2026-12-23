@@ -203,7 +203,7 @@ public class HomeActivity extends AddStickerPackActivity {
         // mesmo alinhamento, sem flutuar nem cobrir conteúdo.
         LinearLayout wrap = new LinearLayout(this);
         wrap.setOrientation(LinearLayout.VERTICAL);
-        wrap.setBackgroundColor(Color.WHITE);
+        wrap.setBackgroundColor(Ui.BG);
         View divider = new View(this);
         divider.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 1)));
@@ -213,8 +213,10 @@ public class HomeActivity extends AddStickerPackActivity {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(Ui.dp(this, 10), Ui.dp(this, 6),
-                Ui.dp(this, 10), Ui.dp(this, 10));
+        bar.setPadding(Ui.dp(this, 12), Ui.dp(this, 7),
+                Ui.dp(this, 12), Ui.dp(this, 10));
+        bar.setBackground(Ui.rounded(Color.WHITE, 24, this));
+        bar.setElevation(Ui.dp(this, 5));
         wrap.addView(bar);
         // paintTabs percorre os filhos da barra: guarda referência nela
         bottomBarInner = bar;
@@ -225,14 +227,16 @@ public class HomeActivity extends AddStickerPackActivity {
         // Ação principal em formato de botão integrado à navegação:
         // substitui o antigo círculo "+" por um CTA claro e acessível.
         Button create = Ui.primary(this, "Criar");
-        create.setTextSize(13);
-        create.setMinHeight(Ui.dp(this, 44));
-        create.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 12), 0);
+        create.setTextSize(12);
+        create.setMinHeight(Ui.dp(this, 54));
+        create.setGravity(Gravity.CENTER);
+        create.setPadding(Ui.dp(this, 8), Ui.dp(this, 3), Ui.dp(this, 8), Ui.dp(this, 3));
         create.setCompoundDrawablesWithIntrinsicBounds(
-                R.drawable.ic_create_sticker, 0, 0, 0);
-        create.setCompoundDrawablePadding(Ui.dp(this, 5));
+                0, R.drawable.ic_create_sticker, 0, 0);
+        create.setCompoundDrawablePadding(Ui.dp(this, 2));
+        create.setStateListAnimator(null);
         LinearLayout.LayoutParams createParams = new LinearLayout.LayoutParams(0,
-                Ui.dp(this, 46), 1.15f);
+                Ui.dp(this, 54), 1.15f);
         createParams.setMargins(Ui.dp(this, 4), 0, Ui.dp(this, 4), 0);
         create.setLayoutParams(createParams);
         create.setContentDescription("Criar nova figurinha");
@@ -256,6 +260,7 @@ public class HomeActivity extends AddStickerPackActivity {
         t.setPadding(Ui.dp(this, 4), Ui.dp(this, 7), Ui.dp(this, 4), Ui.dp(this, 7));
         t.setMinHeight(Ui.dp(this, 56));
         t.setBackground(Ui.rounded(Color.TRANSPARENT, 16, this));
+        t.setStateListAnimator(null);
         t.setTag(tab);
         t.setOnClickListener(v -> {
             currentTab = tab;
@@ -277,6 +282,7 @@ public class HomeActivity extends AddStickerPackActivity {
                 t.setTypeface(Typeface.create("sans-serif",
                         active ? Typeface.BOLD : Typeface.NORMAL));
                 t.setBackground(Ui.rounded(active ? Ui.MINT : Color.TRANSPARENT, 16, this));
+                t.setCompoundDrawablePadding(Ui.dp(this, 4));
                 int iconRes = (Integer) child.getTag() == TAB_VOTE
                         ? R.drawable.ic_heart
                         : (Integer) child.getTag() == TAB_ADMIN
