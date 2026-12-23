@@ -57,6 +57,8 @@ final class VoteClient {
         return id;
     }
 
+    static void invalidate() { synchronized (LOADED) { LOADED.clear(); } }
+
     static boolean isLoaded(List<String> keys) {
         synchronized (LOADED) { return LOADED.containsAll(keys); }
     }
