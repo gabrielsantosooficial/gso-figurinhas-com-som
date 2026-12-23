@@ -924,9 +924,14 @@ public class EditorActivity extends AddStickerPackActivity {
                             return;
                         }
                         boolean pushSent = result != null && result.optBoolean("pushSent");
-                        Sheets.banner(this, pushSent
-                                ? "Publicada para todos! Notificação enviada aos inscritos."
-                                : "Publicada para todos! A notificação global ainda precisa ser verificada.");
+                        String pushError = result == null ? "" : result.optString("pushError", "");
+                        if (pushSent) {
+                            Sheets.banner(this, "Publicada para todos! Notificação enviada aos inscritos.");
+                        } else if (!pushError.isEmpty()) {
+                            Sheets.message(this, "Figurinha publicada", "Ela já está disponível na Comunidade GSO. A notificação global não foi confirmada: " + pushError);
+                        } else {
+                            Sheets.banner(this, "Figurinha publicada. A notificação já havia sido processada anteriormente.");
+                        }
                         finishLocalSave(add);
                     }));
         });
